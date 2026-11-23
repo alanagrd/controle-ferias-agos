@@ -801,6 +801,58 @@ function AbrirCompetenciaModal({
       return;
     }
 
+    // Completa o setup (valor/dia, VR, tipo) do mês anterior nas linhas que já
+    // existiam e estão vazias. O upsert acima usa ignoreDuplicates, então não
+    // mexe em linha existente; sem isto, reabrir uma competência que foi aberta
+    // cedo (antes do mês anterior estar lançado) nunca puxaria VT/VR. Só
+    // preenche o que está null — nunca sobrescreve valor já editado.
+    const { data: atuais, error: errAtuais } = await supabase
+      .from("vt_funcionario_competencia")
+      .select("id, funcionario_id, valor_diario, vr_valor, tipo_vt")
+      .eq("competencia_id", competencia.id);
+
+    if (errAtuais) {
+      setError(errAtuais.message);
+      setLoading(false);
+      return;
+    }
+
+    const completar = (atuais ?? []).flatMap((fc) => {
+      const p = prevMap.get(fc.funcionario_id);
+      if (!p) return [];
+      const precisaValor = fc.valor_diario == null && p.valor_diario != null;
+      const precisaVr = fc.vr_valor == null && p.vr_valor != null;
+      if (!precisaValor && !precisaVr) return [];
+      const patch: {
+        valor_diario?: number | null;
+        vr_valor?: number | null;
+        tipo_vt?: "DIARIO" | "MENSAL";
+      } = {};
+      if (precisaValor) {
+        patch.valor_diario = p.valor_diario;
+        patch.tipo_vt = p.tipo_vt;
+      }
+      if (precisaVr) patch.vr_valor = p.vr_valor;
+      return [{ id: fc.id, patch }];
+    });
+
+    if (completar.length > 0) {
+      const resultados = await Promise.all(
+        completar.map((c) =>
+          supabase
+            .from("vt_funcionario_competencia")
+            .update(c.patch)
+            .eq("id", c.id)
+        )
+      );
+      const falha = resultados.find((r) => r.error);
+      if (falha?.error) {
+        setError(falha.error.message);
+        setLoading(false);
+        return;
+      }
+    }
+
     // Dias úteis do mês: aplica só a quem tem mais de 18 dias (mês cheio); os
     // casos especiais (1, 2 dias, etc.) ficam intactos.
     if (nDias != null) {
