@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { parseHoleritesPdf } from "@/lib/holerites/parse";
-import type { ArquivoPreview, FuncionarioPreview } from "@/lib/holerites/types";
+import type {
+  ArquivoPreview,
+  FuncionarioPreview,
+  TipoHolerite,
+} from "@/lib/holerites/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,7 +80,8 @@ export async function POST(req: NextRequest) {
         .filter((v): v is string => !!v);
 
       const acessos = new Set<string>();
-      const importados = new Set<string>();
+      // funcionario_id -> tipos de holerite já existentes nesta competência
+      const tiposPorFunc = new Map<string, TipoHolerite[]>();
       if (idsMatched.length > 0) {
         const { data: pa } = await supabase
           .from("portal_acessos")
@@ -88,11 +93,17 @@ export async function POST(req: NextRequest) {
         if (parsed.competencia) {
           const { data: hs } = await supabase
             .from("holerites")
-            .select("funcionario_id")
+            .select("funcionario_id, tipo")
             .eq("competencia", parsed.competencia)
             .in("funcionario_id", idsMatched);
-          for (const r of hs ?? [])
-            importados.add((r as { funcionario_id: string }).funcionario_id);
+          for (const r of (hs as {
+            funcionario_id: string;
+            tipo: TipoHolerite;
+          }[]) ?? []) {
+            const atual = tiposPorFunc.get(r.funcionario_id) ?? [];
+            atual.push(r.tipo);
+            tiposPorFunc.set(r.funcionario_id, atual);
+          }
         }
       }
 
@@ -109,7 +120,7 @@ export async function POST(req: NextRequest) {
         statusSistema: sis?.status ?? null,
         matched: !!sis,
         jaTemAcesso: sis ? acessos.has(sis.id) : false,
-        jaImportado: sis ? importados.has(sis.id) : false,
+        tiposImportados: sis ? tiposPorFunc.get(sis.id) ?? [] : [],
       }));
 
       resultados.push({

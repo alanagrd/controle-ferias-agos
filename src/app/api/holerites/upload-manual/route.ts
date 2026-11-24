@@ -3,6 +3,11 @@ import * as mupdf from "mupdf";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseHoleritesPdf } from "@/lib/holerites/parse";
+import {
+  isTipoHolerite,
+  storageKeyHolerite,
+  type TipoHolerite,
+} from "@/lib/holerites/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +47,10 @@ export async function POST(req: NextRequest) {
     const file = form.get("file");
     const funcionarioId = form.get("funcionarioId") as string | null;
     const competencia = form.get("competencia") as string | null; // AAAA-MM
+    const tipoRaw = form.get("tipo");
+    const tipo: TipoHolerite = isTipoHolerite(tipoRaw)
+      ? tipoRaw
+      : "MENSAL";
     if (!(file instanceof File) || !funcionarioId || !competencia) {
       return NextResponse.json(
         { error: "Arquivo, funcionário e competência são obrigatórios." },
@@ -112,7 +121,7 @@ export async function POST(req: NextRequest) {
     dst.destroy();
     src.destroy();
 
-    const objKey = `${f.id}/${competencia}.pdf`;
+    const objKey = storageKeyHolerite(f.id, competencia, tipo);
     const up = await admin.storage
       .from("holerites")
       .upload(objKey, outBytes, {
@@ -130,6 +139,7 @@ export async function POST(req: NextRequest) {
       {
         funcionario_id: f.id,
         competencia: `${competencia}-01`,
+        tipo,
         liquido: p?.liquido ?? null,
         adiantamento: p?.adiantamento ?? null,
         devolucao: p?.devolucao ?? null,
@@ -138,7 +148,7 @@ export async function POST(req: NextRequest) {
         importado_por: user.id,
         importado_em: new Date().toISOString(),
       },
-      { onConflict: "funcionario_id,competencia" }
+      { onConflict: "funcionario_id,competencia,tipo" }
     );
     if (hErr) {
       return NextResponse.json(

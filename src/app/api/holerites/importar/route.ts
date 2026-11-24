@@ -4,10 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { parseHoleritesPdf } from "@/lib/holerites/parse";
-import type {
-  AcessoCriado,
-  DecisoesArquivo,
-  ErroImportacao,
+import {
+  isTipoHolerite,
+  storageKeyHolerite,
+  type AcessoCriado,
+  type DecisoesArquivo,
+  type ErroImportacao,
+  type TipoHolerite,
 } from "@/lib/holerites/types";
 
 export const runtime = "nodejs";
@@ -59,6 +62,8 @@ export async function POST(req: NextRequest) {
   const decisoes: DecisoesArquivo[] = JSON.parse(
     (form.get("decisoes") as string) || "[]"
   );
+  // tipos por arquivo (mesma ordem de `files`). Default: MENSAL.
+  const tiposRaw: unknown[] = JSON.parse((form.get("tipos") as string) || "[]");
 
   // Índice de funcionários por matrícula zero-padded.
   const { data: funcs } = await fetchAllRows<FuncLite>((from, to) =>
@@ -81,6 +86,9 @@ export async function POST(req: NextRequest) {
   for (let fi = 0; fi < files.length; fi++) {
     const file = files[fi];
     const dec = decisoes[fi]?.funcionarios ?? [];
+    const tipoArq: TipoHolerite = isTipoHolerite(tiposRaw[fi])
+      ? (tiposRaw[fi] as TipoHolerite)
+      : "MENSAL";
     const bytes = new Uint8Array(await file.arrayBuffer());
 
     let parsed;
@@ -142,7 +150,7 @@ export async function POST(req: NextRequest) {
       }
 
       // 2) Sobe no Storage (privado). upsert = reimportar substitui.
-      const objKey = `${sis.id}/${competenciaYm}.pdf`;
+      const objKey = storageKeyHolerite(sis.id, competenciaYm, tipoArq);
       const up = await admin.storage
         .from("holerites")
         .upload(objKey, outBytes, {
@@ -158,11 +166,12 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
-      // 3) Upsert do registro (unique funcionario_id+competencia).
+      // 3) Upsert do registro (unique funcionario_id+competencia+tipo).
       const { error: hErr } = await admin.from("holerites").upsert(
         {
           funcionario_id: sis.id,
           competencia: parsed.competencia,
+          tipo: tipoArq,
           liquido: f.liquido,
           adiantamento: f.adiantamento,
           devolucao: f.devolucao,
@@ -171,7 +180,7 @@ export async function POST(req: NextRequest) {
           importado_por: user.id,
           importado_em: new Date().toISOString(),
         },
-        { onConflict: "funcionario_id,competencia" }
+        { onConflict: "funcionario_id,competencia,tipo" }
       );
       if (hErr) {
         erros.push({

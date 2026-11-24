@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { rotuloTipo } from "@/lib/holerites/types";
 
 export type HoleriteItem = {
   id: string;
   competencia: string; // AAAA-MM-01
+  tipo: string;
   liquido: number | null;
   obra: string | null;
   storage_path: string;
@@ -85,6 +87,11 @@ export default function ColaboradorHoleritesClient({
                 <div className="font-semibold text-agos-charcoal dark:text-white capitalize">
                   {rotuloCompetencia(h.competencia)}
                 </div>
+                {h.tipo !== "MENSAL" && (
+                  <div className="text-xs font-medium text-agos-green-dark dark:text-agos-green">
+                    {rotuloTipo(h.tipo)}
+                  </div>
+                )}
                 {h.obra && (
                   <div className="text-xs text-slate-400">{h.obra}</div>
                 )}

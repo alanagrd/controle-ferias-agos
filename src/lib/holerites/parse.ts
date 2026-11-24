@@ -90,7 +90,13 @@ export async function parseHoleritesPdf(
   paginas.forEach((txt, i) => {
     if (competencia === null) {
       const c = RE_COMP.exec(txt);
-      if (c) competencia = `${c[2]}-${c[1]}-01`;
+      if (c) {
+        // Alguns holerites (ex.: 13º) trazem COMP 13/AAAA. Mês fora de 1..12
+        // viraria uma data inválida — ancora em dezembro do ano.
+        let mes = Number(c[1]);
+        if (!(mes >= 1 && mes <= 12)) mes = 12;
+        competencia = `${c[2]}-${String(mes).padStart(2, "0")}-01`;
+      }
     }
     if (obra === null) {
       const o = RE_OBRA.exec(txt);

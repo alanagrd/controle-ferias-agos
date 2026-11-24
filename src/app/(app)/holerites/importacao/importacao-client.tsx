@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import type {
-  ArquivoPreview,
-  DecisoesArquivo,
-  FuncionarioPreview,
-  ImportarResposta,
-  ParsePreviewResposta,
+import {
+  TIPOS_HOLERITE,
+  type ArquivoPreview,
+  type DecisoesArquivo,
+  type FuncionarioPreview,
+  type ImportarResposta,
+  type ParsePreviewResposta,
+  type TipoHolerite,
 } from "@/lib/holerites/types";
 
 function mascararCpf(cpf: string): string {
@@ -34,6 +36,8 @@ export default function HoleritesImportacaoClient() {
   const [preview, setPreview] = useState<ArquivoPreview[] | null>(null);
   // decisões por "fi:idx"
   const [decisoes, setDecisoes] = useState<Record<string, Decisao>>({});
+  // tipo de holerite por arquivo (índice do preview). Default MENSAL.
+  const [tipos, setTipos] = useState<Record<number, TipoHolerite>>({});
   const [importando, setImportando] = useState(false);
   const [progresso, setProgresso] = useState("");
   const [resultado, setResultado] = useState<ImportarResposta | null>(null);
@@ -48,12 +52,19 @@ export default function HoleritesImportacaoClient() {
       return { ...prev, [k]: { ...atual, ...patch } };
     });
   }
+  function getTipo(fi: number): TipoHolerite {
+    return tipos[fi] ?? "MENSAL";
+  }
+  function setTipo(fi: number, tipo: TipoHolerite) {
+    setTipos((prev) => ({ ...prev, [fi]: tipo }));
+  }
 
   async function analisar() {
     setErro(null);
     setPreview(null);
     setResultado(null);
     setDecisoes({});
+    setTipos({});
     if (arquivos.length === 0) {
       setErro("Selecione ao menos um PDF de holerite.");
       return;
@@ -113,6 +124,7 @@ export default function HoleritesImportacaoClient() {
         const form = new FormData();
         form.append("files", arquivos[i]);
         form.append("decisoes", JSON.stringify([decisoesArquivo]));
+        form.append("tipos", JSON.stringify([getTipo(i)]));
         const res = await fetch("/api/holerites/importar", {
           method: "POST",
           body: form,
@@ -157,7 +169,8 @@ export default function HoleritesImportacaoClient() {
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
         Envie os PDFs de holerite por obra (Bitti). Confira o resultado e só
         então confirme — a gravação cria/atualiza os holerites e provisiona o
-        acesso dos colaboradores.
+        acesso dos colaboradores. Para 13º salário, escolha o tipo em cada
+        arquivo: assim ele não substitui o holerite mensal do mesmo mês.
       </p>
 
       {!resultado && (
@@ -204,6 +217,8 @@ export default function HoleritesImportacaoClient() {
               key={fi}
               fi={fi}
               arq={arq}
+              tipo={getTipo(fi)}
+              onTipo={(t) => setTipo(fi, t)}
               getDecisao={getDecisao}
               setDecisao={setDecisao}
             />
@@ -235,11 +250,15 @@ export default function HoleritesImportacaoClient() {
 function ArquivoCard({
   fi,
   arq,
+  tipo,
+  onTipo,
   getDecisao,
   setDecisao,
 }: {
   fi: number;
   arq: ArquivoPreview;
+  tipo: TipoHolerite;
+  onTipo: (t: TipoHolerite) => void;
   getDecisao: (fi: number, idx: number) => Decisao;
   setDecisao: (fi: number, idx: number, patch: Partial<Decisao>) => void;
 }) {
@@ -258,7 +277,9 @@ function ArquivoCard({
 
   const okMatched = arq.funcionarios.filter((f) => f.matched).length;
   const naoEncontrados = arq.funcionarios.filter((f) => !f.matched).length;
-  const jaImportados = arq.funcionarios.filter((f) => f.jaImportado).length;
+  const jaImportados = arq.funcionarios.filter((f) =>
+    f.tiposImportados.includes(tipo)
+  ).length;
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
@@ -275,6 +296,20 @@ function ArquivoCard({
         <div className="text-sm text-slate-500 dark:text-slate-400">
           {arq.totalPaginas} páginas
         </div>
+        <label className="ml-auto flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          Tipo:
+          <select
+            className="input py-1 text-sm"
+            value={tipo}
+            onChange={(e) => onTipo(e.target.value as TipoHolerite)}
+          >
+            {TIPOS_HOLERITE.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       <div className="px-5 py-2 flex flex-wrap gap-2 text-xs">
@@ -315,6 +350,7 @@ function ArquivoCard({
               <FuncionarioRow
                 key={idx}
                 f={f}
+                tipo={tipo}
                 d={getDecisao(fi, idx)}
                 onSkip={(skip) => setDecisao(fi, idx, { skip })}
                 onMatricula={(matricula) => setDecisao(fi, idx, { matricula })}
@@ -345,16 +381,19 @@ function ArquivoCard({
 
 function FuncionarioRow({
   f,
+  tipo,
   d,
   onSkip,
   onMatricula,
 }: {
   f: FuncionarioPreview;
+  tipo: TipoHolerite;
   d: Decisao;
   onSkip: (skip: boolean) => void;
   onMatricula: (m: string) => void;
 }) {
   const inclui = !d.skip && (f.matched || d.matricula.trim().length > 0);
+  const jaImportado = f.tiposImportados.includes(tipo);
   return (
     <tr
       className={`border-b border-slate-100 dark:border-slate-800 last:border-0 ${
@@ -390,7 +429,7 @@ function FuncionarioRow({
             />
           </span>
         )}
-        {f.jaImportado && (
+        {jaImportado && (
           <span className="ml-2 text-xs text-slate-400">· substitui</span>
         )}
         {inclui && f.matched && !f.jaTemAcesso && (

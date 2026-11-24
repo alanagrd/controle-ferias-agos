@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { TIPOS_HOLERITE, type TipoHolerite } from "@/lib/holerites/types";
 
 export type FuncStatus = {
   id: string;
@@ -23,12 +24,14 @@ export default function HoleritesFuncionariosClient({
   competencias,
   obra,
   competencia,
+  tipo,
   funcionarios,
 }: {
   obras: string[];
   competencias: string[];
   obra: string;
   competencia: string;
+  tipo: TipoHolerite;
   funcionarios: FuncStatus[];
 }) {
   const router = useRouter();
@@ -66,12 +69,18 @@ export default function HoleritesFuncionariosClient({
   }
   const inputsRef = useRef<Record<string, HTMLInputElement | null>>({});
 
-  function irPara(next: { obra?: string; competencia?: string }) {
+  function irPara(next: {
+    obra?: string;
+    competencia?: string;
+    tipo?: TipoHolerite;
+  }) {
     const o = next.obra ?? obra;
     const c = next.competencia ?? competencia;
+    const t = next.tipo ?? tipo;
     const qs = new URLSearchParams();
     if (o) qs.set("obra", o);
     if (c) qs.set("competencia", c);
+    if (t) qs.set("tipo", t);
     router.push(`/holerites/funcionarios?${qs.toString()}`);
   }
 
@@ -114,6 +123,7 @@ export default function HoleritesFuncionariosClient({
       form.append("file", file);
       form.append("funcionarioId", f.id);
       form.append("competencia", competencia);
+      form.append("tipo", tipo);
       const res = await fetch("/api/holerites/upload-manual", {
         method: "POST",
         body: form,
@@ -188,6 +198,24 @@ export default function HoleritesFuncionariosClient({
             {competencias.map((c) => (
               <option key={c} value={c}>
                 {fmtComp(c)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-xs font-medium mb-1 text-slate-500">
+            Tipo
+          </label>
+          <select
+            className="input"
+            value={tipo}
+            onChange={(e) =>
+              irPara({ tipo: e.target.value as TipoHolerite })
+            }
+          >
+            {TIPOS_HOLERITE.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
               </option>
             ))}
           </select>

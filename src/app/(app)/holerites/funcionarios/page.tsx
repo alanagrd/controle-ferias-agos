@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
+import { isTipoHolerite, type TipoHolerite } from "@/lib/holerites/types";
 import HoleritesFuncionariosClient, {
   type FuncStatus,
 } from "./funcionarios-client";
@@ -22,7 +23,11 @@ function ultimosMeses(n: number): string[] {
 export default async function HoleritesFuncionariosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ obra?: string; competencia?: string }>;
+  searchParams: Promise<{
+    obra?: string;
+    competencia?: string;
+    tipo?: string;
+  }>;
 }) {
   const supabase = await createClient();
   const {
@@ -36,7 +41,12 @@ export default async function HoleritesFuncionariosPage({
     .maybeSingle();
   if (!adminRow) redirect("/colaborador/holerites");
 
-  const { obra: obraParam, competencia: compParam } = await searchParams;
+  const {
+    obra: obraParam,
+    competencia: compParam,
+    tipo: tipoParam,
+  } = await searchParams;
+  const tipo: TipoHolerite = isTipoHolerite(tipoParam) ? tipoParam : "MENSAL";
 
   // Lista de obras (distinct de ativos).
   const { data: obrasRows } = await fetchAllRows<{ obra: string | null }>(
@@ -97,6 +107,7 @@ export default async function HoleritesFuncionariosPage({
         .from("holerites")
         .select("funcionario_id, storage_path, liquido")
         .eq("competencia", `${competencia}-01`)
+        .eq("tipo", tipo)
         .in("funcionario_id", ids);
       for (const h of (hs as {
         funcionario_id: string;
@@ -129,6 +140,7 @@ export default async function HoleritesFuncionariosPage({
       competencias={competencias}
       obra={obra}
       competencia={competencia}
+      tipo={tipo}
       funcionarios={funcionarios}
     />
   );
