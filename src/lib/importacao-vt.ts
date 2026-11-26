@@ -259,6 +259,8 @@ export async function parseApontamentoXlsx(
   };
 
   const linhas: LinhaApontamento[] = [];
+  let recompostosReembolso = 0;
+  let recompostosDesconto = 0;
   for (let i = headerRowIdx + 1; i < raw.length; i++) {
     const row = raw[i];
     if (!row) continue;
@@ -266,20 +268,49 @@ export async function parseApontamentoXlsx(
     if (matrRaw == null || String(matrRaw).trim() === "") continue;
     if (!/^\d+$/.test(String(matrRaw).trim())) continue; // descarta linhas de rodapé/total
 
+    const valorDiarioLinha =
+      colMap.valorDiario != null ? numOuNull(row[colMap.valorDiario]) : null;
+    const diasReembolsoLinha =
+      colMap.diasReembolso != null ? num(row[colMap.diasReembolso]) : 0;
+    const diasDescontoLinha =
+      colMap.diasDesconto != null ? num(row[colMap.diasDesconto]) : 0;
+    let valorReembolsoLinha =
+      colMap.valorReembolso != null ? num(row[colMap.valorReembolso]) : 0;
+    let valorDescontoLinha =
+      colMap.valorDesconto != null ? num(row[colMap.valorDesconto]) : 0;
+
+    // Fallback anti-fórmula: as colunas de VALOR (Total M.A / Valor Desc VT)
+    // normalmente são fórmula (= unitário × qtd) na planilha. Quando o arquivo
+    // chega sem o cache de cálculo do Excel (ex.: gerado por script/LibreOffice),
+    // o leitor de xlsx devolve a célula vazia e o valor entraria como 0, apesar
+    // de qtd e unitário virem preenchidos (colunas literais). Nesse caso
+    // recompomos valor = qtd × unitário (a própria fórmula). Só age quando o
+    // valor veio zerado, então não altera planilhas que já trazem o valor pronto.
+    if (valorReembolsoLinha === 0 && diasReembolsoLinha > 0 && valorDiarioLinha) {
+      valorReembolsoLinha =
+        Math.round(diasReembolsoLinha * valorDiarioLinha * 100) / 100;
+      recompostosReembolso++;
+    }
+    if (valorDescontoLinha === 0 && diasDescontoLinha > 0 && valorDiarioLinha) {
+      valorDescontoLinha =
+        Math.round(diasDescontoLinha * valorDiarioLinha * 100) / 100;
+      recompostosDesconto++;
+    }
+
     linhas.push({
       matricula: String(matrRaw).trim(),
       obra:
         obraIdxFinal >= 0
           ? String(row[obraIdxFinal] ?? "").trim() || null
           : null,
-      valorDiario: colMap.valorDiario != null ? numOuNull(row[colMap.valorDiario]) : null,
+      valorDiario: valorDiarioLinha,
       dias: colMap.dias != null ? num(row[colMap.dias]) : 0,
-      diasReembolso: colMap.diasReembolso != null ? num(row[colMap.diasReembolso]) : 0,
-      diasDesconto: colMap.diasDesconto != null ? num(row[colMap.diasDesconto]) : 0,
-      // Valores de reembolso/desconto vêm prontos da planilha (não multiplicamos
-      // por valor diário — a planilha já faz esse cálculo).
-      valorReembolso: colMap.valorReembolso != null ? num(row[colMap.valorReembolso]) : 0,
-      valorDesconto: colMap.valorDesconto != null ? num(row[colMap.valorDesconto]) : 0,
+      diasReembolso: diasReembolsoLinha,
+      diasDesconto: diasDescontoLinha,
+      // Valores de reembolso/desconto vêm prontos da planilha; quando a coluna
+      // de valor vier vazia (fórmula sem cache) usamos o fallback acima.
+      valorReembolso: valorReembolsoLinha,
+      valorDesconto: valorDescontoLinha,
       vrValor: colMap.vrValor != null ? numOuNull(row[colMap.vrValor]) : null,
       reembolsoVr: colMap.reembolsoVr != null ? num(row[colMap.reembolsoVr]) : 0,
       reembolsoVrAgos:
@@ -296,6 +327,16 @@ export async function parseApontamentoXlsx(
       hPremio50: colMap.hPremio50 != null ? num(row[colMap.hPremio50]) : 0,
       cestaBasica: colMap.cestaBasica != null ? numOuNull(row[colMap.cestaBasica]) : null,
     });
+  }
+
+  if (recompostosReembolso > 0 || recompostosDesconto > 0) {
+    const partes: string[] = [];
+    if (recompostosDesconto > 0) partes.push(`${recompostosDesconto} desconto(s)`);
+    if (recompostosReembolso > 0) partes.push(`${recompostosReembolso} reembolso(s)`);
+    avisos.push(
+      `Valor de ${partes.join(" e ")} de VT recomposto por qtd × unitário ` +
+        `(a planilha trouxe a coluna de valor vazia — provável fórmula sem cálculo salvo no arquivo).`
+    );
   }
 
   return {
