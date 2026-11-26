@@ -979,58 +979,19 @@ function ApontamentoTab({
       return;
     }
 
-    // Reembolso VR pago pela AGOS (coluna "Vr M.A 904 AGOS") vira lançamento
-    // avulso "Reembolso VR" (cobrado do cliente). Idempotente: substitui os que
-    // vieram de importações anteriores desta obra (origem = "apontamento"), sem
-    // tocar nos lançamentos manuais.
-    // data de referência: último dia do mês do ponto (mês anterior à competência)
-    const pm = competenciaAtual.mes - 1;
-    const py = pm === 0 ? competenciaAtual.ano - 1 : competenciaAtual.ano;
-    const pmes = pm === 0 ? 12 : pm;
-    const dataRef = new Date(Date.UTC(py, pmes, 0)).toISOString().slice(0, 10);
-
-    const fcIds = matchedUnicos.map((c) => c.funcComp!.id);
-
-    // Reembolso VR pago pela AGOS (coluna "Vr M.A 904 AGOS") vira lançamento
-    // avulso "Reembolso VR" (cobrado do cliente). Idempotente: substitui os que
-    // vieram de importações anteriores (origem = "apontamento").
-    let reembolsosVr = 0;
-    const { error: errDel } = await supabase
-      .from("vt_lancamentos")
-      .delete()
-      .in("func_comp_id", fcIds)
-      .eq("motivo", "Reembolso VR")
-      .eq("origem", "apontamento");
-    if (!errDel) {
-      const lancRows = matchedUnicos
-        .filter((c) => (c.linha.reembolsoVrAgos ?? 0) > 0)
-        .map((c) => ({
-          func_comp_id: c.funcComp!.id,
-          data: dataRef,
-          valor: c.linha.reembolsoVrAgos,
-          motivo: "Reembolso VR",
-          cobrado_cliente: true,
-          origem: "apontamento",
-        }));
-      if (lancRows.length > 0) {
-        const { error: errLanc } = await supabase
-          .from("vt_lancamentos")
-          .insert(lancRows);
-        if (!errLanc) reembolsosVr = lancRows.length;
-      }
-    }
-
-    // A coluna "Reembolso 901" da planilha Geosonda NÃO é importada: o 901 já
-    // vem dos lançamentos avulsos (cards) feitos durante o mês. É só um espelho
-    // na planilha — importá-la duplicaria o que já está no sistema.
+    // As colunas de reembolso da planilha de apontamento NÃO são importadas:
+    //  - "Vr M.A 904 AGOS" (reembolso de VR pago pela AGOS) e
+    //  - "Reembolso 901" (reembolso de VT)
+    // Esses reembolsos já entram no sistema como lançamentos avulsos (cards)
+    // feitos durante o mês. A planilha é só um espelho — importá-las criava
+    // "Reembolso VR"/"Reembolso VT" duplicados (origem "apontamento") por cima
+    // dos avulsos. Removido em 2026-11-26 (bug confirmado: VR dobrado na COLUB).
 
     setApplying(false);
     const alvo = modoGeosonda ? "Geosonda (todas as obras)" : obraSelecionada;
     let msg = `${rows.length} apontamento(s) importado(s) para ${alvo}.`;
     if (atualizacoesFuncComp > 0)
       msg += ` ${atualizacoesFuncComp} com valor diário/VR atualizado.`;
-    if (reembolsosVr > 0)
-      msg += ` ${reembolsosVr} reembolso(s) de VR (904) lançado(s).`;
     setResultado(msg);
   }
 
