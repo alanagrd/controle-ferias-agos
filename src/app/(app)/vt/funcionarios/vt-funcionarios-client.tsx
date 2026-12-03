@@ -16,6 +16,15 @@ import {
   nomeCompetencia,
 } from "@/lib/status-vt";
 import { fmtDate } from "@/lib/status";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
+
+/** Extrai uma mensagem legível de um erro Supabase (tipado como unknown). */
+function msgErro(e: unknown): string {
+  if (e && typeof e === "object" && "message" in e) {
+    return String((e as { message: unknown }).message);
+  }
+  return String(e);
+}
 
 type FuncionarioLite = Pick<
   Funcionario,
@@ -749,10 +758,20 @@ function AbrirCompetenciaModal({
       }
     >();
     if (prev) {
-      const { data: prevFc } = await supabase
-        .from("vt_funcionario_competencia")
-        .select("funcionario_id, valor_diario, dias_uteis, vr_valor, tipo_vt")
-        .eq("competencia_id", prev.id);
+      const { data: prevFc } = await fetchAllRows<{
+        funcionario_id: string;
+        valor_diario: number | null;
+        dias_uteis: number | null;
+        vr_valor: number | null;
+        tipo_vt: "DIARIO" | "MENSAL";
+      }>((from, to) =>
+        supabase
+          .from("vt_funcionario_competencia")
+          .select("funcionario_id, valor_diario, dias_uteis, vr_valor, tipo_vt")
+          .eq("competencia_id", prev.id)
+          .order("funcionario_id")
+          .range(from, to)
+      );
       (prevFc ?? []).forEach((fc) =>
         prevMap.set(fc.funcionario_id, {
           valor_diario: fc.valor_diario,
@@ -763,13 +782,20 @@ function AbrirCompetenciaModal({
       );
     }
 
-    const { data: ativos, error: errAtivos } = await supabase
-      .from("rh_funcionarios")
-      .select("id, obra")
-      .eq("status", "ATIVO");
+    const { data: ativos, error: errAtivos } = await fetchAllRows<{
+      id: string;
+      obra: string | null;
+    }>((from, to) =>
+      supabase
+        .from("rh_funcionarios")
+        .select("id, obra")
+        .eq("status", "ATIVO")
+        .order("id")
+        .range(from, to)
+    );
 
     if (errAtivos) {
-      setError(errAtivos.message);
+      setError(msgErro(errAtivos));
       setLoading(false);
       return;
     }
@@ -806,13 +832,23 @@ function AbrirCompetenciaModal({
     // mexe em linha existente; sem isto, reabrir uma competência que foi aberta
     // cedo (antes do mês anterior estar lançado) nunca puxaria VT/VR. Só
     // preenche o que está null — nunca sobrescreve valor já editado.
-    const { data: atuais, error: errAtuais } = await supabase
-      .from("vt_funcionario_competencia")
-      .select("id, funcionario_id, valor_diario, vr_valor, tipo_vt")
-      .eq("competencia_id", competencia.id);
+    const { data: atuais, error: errAtuais } = await fetchAllRows<{
+      id: string;
+      funcionario_id: string;
+      valor_diario: number | null;
+      vr_valor: number | null;
+      tipo_vt: "DIARIO" | "MENSAL";
+    }>((from, to) =>
+      supabase
+        .from("vt_funcionario_competencia")
+        .select("id, funcionario_id, valor_diario, vr_valor, tipo_vt")
+        .eq("competencia_id", competencia.id)
+        .order("id")
+        .range(from, to)
+    );
 
     if (errAtuais) {
-      setError(errAtuais.message);
+      setError(msgErro(errAtuais));
       setLoading(false);
       return;
     }
