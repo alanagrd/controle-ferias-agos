@@ -163,7 +163,7 @@ export default function HoleritesImportacaoClient() {
 
   return (
     <div className="max-w-5xl">
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Holerites — importação por obra
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -184,7 +184,7 @@ export default function HoleritesImportacaoClient() {
               accept="application/pdf"
               multiple
               onChange={(e) => setArquivos(Array.from(e.target.files ?? []))}
-              className="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-agos-green file:px-4 file:py-2 file:text-white file:font-semibold hover:file:bg-agos-green-dark"
+              className="block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-md file:border-0 file:bg-agos-charcoal file:px-4 file:py-2 file:text-white file:font-medium hover:file:bg-black"
             />
             {arquivos.length > 0 && (
               <p className="text-xs text-slate-500 mt-1">
@@ -198,7 +198,7 @@ export default function HoleritesImportacaoClient() {
           <button
             onClick={analisar}
             disabled={analisando}
-            className="bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md px-5 py-2 text-sm transition"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg px-5 py-2 text-sm transition"
           >
             {analisando ? progresso || "Analisando..." : "Analisar PDFs"}
           </button>
@@ -236,7 +236,7 @@ export default function HoleritesImportacaoClient() {
             <button
               onClick={importar}
               disabled={importando || totalImportaveis === 0}
-              className="bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md px-5 py-2.5 text-sm transition"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg px-5 py-2.5 text-sm transition"
             >
               {importando ? progresso || "Importando..." : "Confirmar importação"}
             </button>
@@ -529,7 +529,7 @@ function ResultadoImportacao({
           <div className="px-5 py-3 flex gap-2">
             <button
               onClick={copiar}
-              className="text-sm bg-agos-green hover:bg-agos-green-dark text-white font-semibold rounded-md px-4 py-1.5"
+              className="text-sm bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white font-medium rounded-lg px-4 py-1.5"
             >
               {copiado ? "Copiado!" : "Copiar lista"}
             </button>

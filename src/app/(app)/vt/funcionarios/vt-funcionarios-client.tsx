@@ -304,7 +304,7 @@ export default function VtFuncionariosClient({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Funcionários & VT
           </h1>
           {competenciaAtual && (
@@ -352,7 +352,7 @@ export default function VtFuncionariosClient({
           )}
           <button
             onClick={() => setShowAbrirCompetencia(true)}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2"
           >
             + Abrir competência
           </button>
@@ -370,7 +370,7 @@ export default function VtFuncionariosClient({
         <>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-1">
-              <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Buscar
               </label>
               <input
@@ -381,7 +381,7 @@ export default function VtFuncionariosClient({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Cliente
               </label>
               <select
@@ -398,7 +398,7 @@ export default function VtFuncionariosClient({
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Centro de custo (obra)
               </label>
               <select
@@ -426,7 +426,7 @@ export default function VtFuncionariosClient({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Funcionários
               </p>
               <p className="text-[26px] font-bold mt-1 leading-none text-slate-900 dark:text-slate-100">
@@ -442,7 +442,7 @@ export default function VtFuncionariosClient({
               </p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Total VT
               </p>
               <p className="text-[26px] font-bold mt-1 leading-none text-slate-900 dark:text-slate-100">
@@ -453,7 +453,7 @@ export default function VtFuncionariosClient({
               </p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Total VR
               </p>
               <p className="text-[26px] font-bold mt-1 leading-none text-slate-900 dark:text-slate-100">
@@ -928,7 +928,7 @@ function AbrirCompetenciaModal({
         </p>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Mês
             </span>
             <select
@@ -944,7 +944,7 @@ function AbrirCompetenciaModal({
             </select>
           </label>
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Ano
             </span>
             <input
@@ -956,7 +956,7 @@ function AbrirCompetenciaModal({
           </label>
         </div>
         <label className="block mt-3">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Dias úteis do mês
           </span>
           <input
@@ -983,7 +983,7 @@ function AbrirCompetenciaModal({
           <button
             onClick={handleConfirm}
             disabled={loading}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
           >
             {loading ? "Abrindo..." : "Abrir competência"}
           </button>
@@ -1195,7 +1195,7 @@ function NovoFuncionarioModal({
         {modo === "buscar" ? (
           <div className="space-y-3">
             <div className="relative">
-              <label className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Funcionário
               </label>
               <input
@@ -1265,7 +1265,7 @@ function NovoFuncionarioModal({
               ← Voltar pra busca
             </button>
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Nome
               </span>
               <input
@@ -1275,7 +1275,7 @@ function NovoFuncionarioModal({
               />
             </label>
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Matrícula
               </span>
               <input
@@ -1291,7 +1291,7 @@ function NovoFuncionarioModal({
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Cliente
                 </span>
                 <input
@@ -1302,7 +1302,7 @@ function NovoFuncionarioModal({
                 />
               </label>
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Cargo
                 </span>
                 <input
@@ -1314,7 +1314,7 @@ function NovoFuncionarioModal({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Setor
                 </span>
                 <input
@@ -1324,7 +1324,7 @@ function NovoFuncionarioModal({
                 />
               </label>
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Admissão
                 </span>
                 <input
@@ -1363,7 +1363,7 @@ function NovoFuncionarioModal({
             <button
               onClick={handleConfirmExistente}
               disabled={loading || !selecionado}
-              className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
             >
               {loading ? "Salvando..." : "Adicionar à competência"}
             </button>
@@ -1371,7 +1371,7 @@ function NovoFuncionarioModal({
             <button
               onClick={handleCriarECadastrar}
               disabled={loading}
-              className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
             >
               {loading ? "Salvando..." : "Cadastrar e adicionar"}
             </button>
@@ -1408,7 +1408,7 @@ function CamposCompetencia({
   return (
     <>
       <label className="block">
-        <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+        <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
           Obra
         </span>
         <input
@@ -1419,7 +1419,7 @@ function CamposCompetencia({
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Valor diário VT (R$)
           </span>
           <input
@@ -1431,7 +1431,7 @@ function CamposCompetencia({
           />
         </label>
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Dias
           </span>
           <input
@@ -1444,7 +1444,7 @@ function CamposCompetencia({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             VR do mês (R$)
           </span>
           <input
@@ -1456,7 +1456,7 @@ function CamposCompetencia({
           />
         </label>
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Reembolso VT (opcional)
           </span>
           <input
@@ -1593,7 +1593,7 @@ function EditFuncCompModal({
         </p>
         <div className="space-y-3">
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Obra
             </span>
             <input
@@ -1632,7 +1632,7 @@ function EditFuncCompModal({
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Tipo
               </span>
               <select
@@ -1647,7 +1647,7 @@ function EditFuncCompModal({
               </select>
             </label>
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Dias
               </span>
               <input
@@ -1660,7 +1660,7 @@ function EditFuncCompModal({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 Valor {tipoVt === "DIARIO" ? "diário" : "mensal"} (R$)
               </span>
               <input
@@ -1672,7 +1672,7 @@ function EditFuncCompModal({
               />
             </label>
             <label className="block">
-              <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+              <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                 VR do mês (R$)
               </span>
               <input
@@ -1696,7 +1696,7 @@ function EditFuncCompModal({
           <button
             onClick={handleSave}
             disabled={loading}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
           >
             {loading ? "Salvando..." : "Salvar alterações"}
           </button>
@@ -1920,7 +1920,7 @@ function NovoLancamentoForm({
     <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Motivo
           </span>
           <select
@@ -1938,7 +1938,7 @@ function NovoLancamentoForm({
           </select>
         </label>
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Valor (R$)
           </span>
           <input
@@ -1970,7 +1970,7 @@ function NovoLancamentoForm({
         <button
           onClick={handleSave}
           disabled={loading}
-          className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+          className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
         >
           {loading ? "Salvando..." : "Salvar lançamento"}
         </button>
@@ -2040,7 +2040,7 @@ function EditLancamentoForm({
       </p>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Data
           </span>
           <input
@@ -2051,7 +2051,7 @@ function EditLancamentoForm({
           />
         </label>
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Motivo
           </span>
           <select
@@ -2070,7 +2070,7 @@ function EditLancamentoForm({
         </label>
       </div>
       <label className="block">
-        <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+        <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
           Valor (R$)
         </span>
         <input
@@ -2100,7 +2100,7 @@ function EditLancamentoForm({
         <button
           onClick={handleSave}
           disabled={loading}
-          className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+          className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
         >
           {loading ? "Salvando..." : "Salvar alterações"}
         </button>

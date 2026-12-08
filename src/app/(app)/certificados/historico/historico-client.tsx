@@ -56,7 +56,7 @@ export default function HistoricoClient({
 
   return (
     <div>
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Histórico de certificados emitidos
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">

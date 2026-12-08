@@ -723,7 +723,7 @@ export default function ImportacaoClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Importação mensal
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
@@ -1169,7 +1169,7 @@ export default function ImportacaoClient({
                 applying ||
                 (selecionadosInativar.size === 0 && selecionadosNovos.size === 0)
               }
-              className="bg-agos-green text-white text-sm rounded-lg px-5 py-2 hover:bg-agos-green-dark disabled:opacity-50"
+              className="bg-agos-charcoal text-white text-sm rounded-lg px-5 py-2 hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-50"
             >
               {applying
                 ? "Aplicando..."

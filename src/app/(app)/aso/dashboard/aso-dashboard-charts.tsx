@@ -121,7 +121,7 @@ export default function AsoDashboardClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Dashboard ASO
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -131,7 +131,7 @@ export default function AsoDashboardClient({
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Cliente
           </span>
           <select
@@ -272,7 +272,7 @@ function Kpi({
       : "text-slate-900 dark:text-slate-100";
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-      <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
         {label}
       </p>
       <p className={`text-[26px] font-bold mt-1.5 ${toneClass}`}>

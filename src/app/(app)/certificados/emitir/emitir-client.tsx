@@ -165,7 +165,7 @@ export default function EmitirClient({
 
   return (
     <div className="max-w-2xl">
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Emitir certificado
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -338,7 +338,7 @@ export default function EmitirClient({
         <button
           type="submit"
           disabled={gerando}
-          className="w-full bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md py-2.5 transition"
+          className="w-full bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg py-2.5 transition"
         >
           {gerando
             ? "Gerando..."

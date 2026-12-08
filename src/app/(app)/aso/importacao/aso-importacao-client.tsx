@@ -239,7 +239,7 @@ export default function AsoImportacaoClient({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Importação mensal — ASO
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -251,7 +251,7 @@ export default function AsoImportacaoClient({
 
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-2 font-medium">
             Arquivo (.csv)
           </span>
           <input
@@ -353,7 +353,7 @@ export default function AsoImportacaoClient({
             <button
               onClick={handleAplicar}
               disabled={aplicando}
-              className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-4 py-2.5 disabled:opacity-60"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-4 py-2.5 disabled:opacity-60"
             >
               {aplicando ? "Aplicando..." : "Aplicar selecionados"}
             </button>
@@ -640,7 +640,7 @@ function AtualizarExamesPanel({
             <button
               onClick={handleAplicar}
               disabled={aplicando}
-              className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-4 py-2.5 disabled:opacity-60"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-4 py-2.5 disabled:opacity-60"
             >
               {aplicando ? "Aplicando..." : "Aplicar selecionados"}
             </button>

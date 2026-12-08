@@ -170,7 +170,7 @@ export default function VtApontamentoClient({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Apontamento
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -204,7 +204,7 @@ export default function VtApontamentoClient({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
-          <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
             Buscar
           </label>
           <input
@@ -215,7 +215,7 @@ export default function VtApontamentoClient({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
             Obra
           </label>
           <select
@@ -243,7 +243,7 @@ export default function VtApontamentoClient({
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-          <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
             Funcionários
           </p>
           <p className="text-[26px] font-bold mt-1 leading-none text-slate-900 dark:text-slate-100">
@@ -255,7 +255,7 @@ export default function VtApontamentoClient({
           </p>
         </div>
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-          <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
             Com apontamento
           </p>
           <p className="text-[26px] font-bold mt-1 leading-none text-agos-green-dark dark:text-agos-green-light">

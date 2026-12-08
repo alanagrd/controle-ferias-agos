@@ -106,7 +106,7 @@ export default function EpiModelosClient({
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Modelos de EPI por função
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -187,7 +187,7 @@ export default function EpiModelosClient({
                 <button
                   onClick={salvar}
                   disabled={salvando}
-                  className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3 py-1.5 disabled:opacity-60"
+                  className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3 py-1.5 disabled:opacity-60"
                 >
                   {salvando ? "Salvando…" : "Salvar"}
                 </button>

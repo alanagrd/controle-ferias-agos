@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as mupdf from "mupdf";
+import { salvarPdfReduzido } from "@/lib/pdf/reduzir";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
@@ -138,7 +139,7 @@ export async function POST(req: NextRequest) {
         const dst = new mupdf.PDFDocument();
         for (const pg of f.paginas) dst.graftPage(-1, src, pg);
         // copia para fora da heap do WASM (o upload é assíncrono).
-        outBytes = new Uint8Array(dst.saveToBuffer("compress").asUint8Array());
+        outBytes = salvarPdfReduzido(dst).bytes;
         dst.destroy();
       } catch {
         erros.push({

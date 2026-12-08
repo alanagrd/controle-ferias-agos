@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as mupdf from "mupdf";
+import { salvarPdfReduzido } from "@/lib/pdf/reduzir";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseHoleritesPdf } from "@/lib/holerites/parse";
@@ -115,9 +116,7 @@ export async function POST(req: NextRequest) {
     const dst = new mupdf.PDFDocument();
     const n = src.countPages();
     for (let i = 0; i < n; i++) dst.graftPage(-1, src, i);
-    const outBytes = new Uint8Array(
-      dst.saveToBuffer("compress").asUint8Array()
-    );
+    const outBytes = salvarPdfReduzido(dst).bytes;
     dst.destroy();
     src.destroy();
 

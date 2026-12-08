@@ -92,10 +92,10 @@ export function ModuleTabs() {
           key={tab.id}
           href={tab.href}
           className={
-            "px-3 py-1.5 text-[13px] rounded-full transition-colors whitespace-nowrap " +
+            "px-3 py-1.5 text-[13.5px] rounded-lg transition-colors whitespace-nowrap " +
             (active === tab.id
-              ? "bg-white/12 text-white font-semibold"
-              : "text-white/50 hover:text-white/90 hover:bg-white/5 font-medium")
+              ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
+              : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800/60")
           }
         >
           {tab.label}
@@ -106,11 +106,11 @@ export function ModuleTabs() {
 }
 
 const linkBase =
-  "px-3 py-2.5 text-[13px] border-b-2 whitespace-nowrap transition-colors ";
+  "px-3 py-2.5 text-[13px] border-b-2 -mb-px whitespace-nowrap transition-colors ";
 const linkAtivo =
-  "border-agos-green text-agos-charcoal dark:text-white font-semibold";
+  "border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 font-medium";
 const linkInativo =
-  "border-transparent text-slate-500 dark:text-slate-400 hover:text-agos-charcoal dark:hover:text-slate-200 font-medium";
+  "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200";
 
 function GrupoNav({
   grupo,
@@ -164,7 +164,7 @@ function GrupoNav({
                 className={
                   "block px-3 py-2 text-[13px] " +
                   (isActive
-                    ? "bg-agos-green/10 text-agos-green-dark dark:text-agos-green-light font-semibold"
+                    ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium"
                     : "text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60")
                 }
               >

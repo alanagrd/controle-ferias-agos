@@ -297,7 +297,7 @@ export default function AsoFuncionariosClient({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Funcionários — ASO
         </h1>
       </div>
@@ -649,7 +649,7 @@ function LancarExameModal({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
           >
             {saving ? "Salvando..." : editando ? "Salvar alterações" : "Salvar lançamento"}
           </button>
@@ -662,7 +662,7 @@ function LancarExameModal({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+      <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
         {label}
       </span>
       {children}

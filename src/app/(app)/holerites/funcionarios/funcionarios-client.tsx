@@ -150,7 +150,7 @@ export default function HoleritesFuncionariosClient({
     <div className="max-w-4xl">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
             Holerites por funcionário
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -363,7 +363,7 @@ function StatCard({
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5">
       <div className="flex items-center gap-1.5 mb-1">
         <span className={`inline-block w-1.5 h-1.5 rounded-full ${ponto}`} />
-        <span className="text-[11px] uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <span className="text-[12px] text-slate-400 dark:text-slate-500 font-medium">
           {rotulo}
         </span>
       </div>

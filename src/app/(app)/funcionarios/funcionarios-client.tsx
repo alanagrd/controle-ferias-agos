@@ -308,7 +308,7 @@ export default function FuncionariosClient({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Funcionários
         </h1>
       </div>
@@ -395,7 +395,7 @@ export default function FuncionariosClient({
         <div className="flex gap-2 ml-auto">
           <button
             onClick={() => setShowNovoFuncionario(true)}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2"
           >
             + Novo funcionário
           </button>
@@ -735,7 +735,7 @@ function NovoFuncionarioModal({
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-agos-green hover:bg-agos-green-dark text-white text-sm rounded-lg px-4 py-1.5 disabled:opacity-50"
+              className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-sm rounded-lg px-4 py-1.5 disabled:opacity-50"
             >
               {saving ? "Salvando..." : "Salvar funcionário"}
             </button>
@@ -1036,7 +1036,7 @@ function FuncionarioModal({
             <button
               onClick={handleSave}
               disabled={saving}
-              className="bg-agos-green text-white text-sm rounded-lg px-4 py-1.5 hover:bg-agos-green-dark disabled:opacity-50"
+              className="bg-agos-charcoal text-white text-sm rounded-lg px-4 py-1.5 hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-50"
             >
               {saving ? "Salvando..." : "Salvar alterações"}
             </button>

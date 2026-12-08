@@ -86,7 +86,7 @@ export default function EpiEmitirClient({
   return (
     <div className="space-y-4 max-w-4xl">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Ficha de EPI
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -97,7 +97,7 @@ export default function EpiEmitirClient({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <label className="block sm:col-span-1">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Função
           </span>
           <select
@@ -114,7 +114,7 @@ export default function EpiEmitirClient({
           </select>
         </label>
         <label className="block sm:col-span-1">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Nome do funcionário
           </span>
           <input
@@ -125,7 +125,7 @@ export default function EpiEmitirClient({
           />
         </label>
         <label className="block sm:col-span-1">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Data de entrega
           </span>
           <input
@@ -244,7 +244,7 @@ export default function EpiEmitirClient({
         <button
           onClick={gerar}
           disabled={gerando || !modelo || !nome.trim()}
-          className="bg-agos-green hover:bg-agos-green-dark text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-sm font-medium rounded-lg px-4 py-2 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {gerando ? "Gerando…" : "Gerar ficha (PDF)"}
         </button>

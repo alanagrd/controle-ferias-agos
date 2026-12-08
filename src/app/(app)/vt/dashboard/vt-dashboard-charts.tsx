@@ -57,7 +57,7 @@ function Kpi({
 }) {
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-      <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
         {label}
       </p>
       <p className="text-[24px] font-bold mt-1.5 text-slate-900 dark:text-slate-100">
@@ -162,7 +162,7 @@ export default function VtDashboardClient({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Vale Transporte — Visão geral
         </h1>
         <div className="flex items-center gap-2">

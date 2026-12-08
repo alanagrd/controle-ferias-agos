@@ -67,7 +67,7 @@ export default function AcessosClient({
 
   return (
     <div className="max-w-4xl">
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Acessos do portal
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
