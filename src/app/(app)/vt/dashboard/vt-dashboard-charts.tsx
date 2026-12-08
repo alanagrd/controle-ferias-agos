@@ -87,7 +87,7 @@ type FuncCompLite = Pick<
 
 type ApontamentoLite = Pick<
   ApontamentoVt,
-  "id" | "func_comp_id" | "h50" | "h70" | "h100" | "faltas" | "dsr" | "ad_not" | "premio"
+  "id" | "func_comp_id" | "h50" | "h60" | "h70" | "h100" | "faltas" | "dsr" | "ad_not" | "premio"
 >;
 
 export default function VtDashboardClient({
@@ -117,7 +117,7 @@ export default function VtDashboardClient({
     const ids = new Set<string>();
     apontamentos.forEach((a) => {
       const preenchido =
-        a.h50 || a.h70 || a.h100 || a.faltas || a.dsr || a.ad_not || a.premio;
+        a.h50 || a.h60 || a.h70 || a.h100 || a.faltas || a.dsr || a.ad_not || a.premio;
       if (preenchido) ids.add(a.func_comp_id);
     });
     return ids;

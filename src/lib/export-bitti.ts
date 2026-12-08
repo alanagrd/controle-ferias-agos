@@ -29,6 +29,7 @@ const EVENTOS_DESCRICAO: Record<number, string> = {
   278: "Cesta Básica",
   904: "Reembolso VR (avulso)",
   150: "Horas extras 50%",
+  151: "Horas extras 60%",
   146: "Horas extras 70%",
   153: "Horas extras 100%",
   553: "Faltas",
@@ -51,6 +52,7 @@ const EVENTOS_TIPO: Record<number, "valor" | "qtd"> = {
   278: "valor",
   904: "valor",
   150: "qtd",
+  151: "qtd",
   146: "qtd",
   153: "qtd",
   553: "qtd",
@@ -107,7 +109,7 @@ export function gerarLinhasCsvBitti(
     porEvento.set(l.evento, arr);
   });
 
-  const ordemEventos = [276, 271, 274, 903, 901, 277, 278, 904, 150, 146, 153, 553, 191, 184, 909, 140, 558, 20];
+  const ordemEventos = [276, 271, 274, 903, 901, 277, 278, 904, 150, 151, 146, 153, 553, 191, 184, 909, 140, 558, 20];
 
   const linhas: string[] = [];
   const resumo: ResumoEvento[] = [];
