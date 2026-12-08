@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ETAPAS, alertaPrazo, type RescisaoRow } from "@/lib/rescisoes/regras";
+import { emailResumoDiario, enviarEmail } from "@/lib/rescisoes/email";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Resumo diário (8h de Brasília): UM e-mail por pessoa com tudo que está
+// pendente com ela. Obra = quem abriu a solicitação; RH = e-mails da config.
+export async function GET(req: NextRequest) {
+  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const admin = createAdminClient();
+  const { data: lista } = await admin
+    .from("rescisoes")
+    .select("*")
+    .not("etapa", "in", "(concluida,cancelada)");
+  const { data: cfg } = await admin.from("rescisao_config").select("emails_rh").eq("id", 1).maybeSingle();
+  const emailsRh: string[] = cfg?.emails_rh ?? [];
+
+  type Item = Parameters<typeof emailResumoDiario>[0]["itens"][number];
+  const porPessoa = new Map<string, { nome: string; itens: Item[] }>();
+  const add = (email: string, nome: string, item: Item) => {
+    const k = email.toLowerCase();
+    if (!porPessoa.has(k)) porPessoa.set(k, { nome, itens: [] });
+    porPessoa.get(k)!.itens.push(item);
+  };
+
+  for (const r of (lista ?? []) as RescisaoRow[]) {
+    const etapa = ETAPAS[r.etapa];
+    const a = alertaPrazo(r);
+    const item: Item = {
+      id: r.id,
+      funcionario: r.func_nome,
+      obra: r.func_obra,
+      etapa: etapa.label,
+      prazo: a.texto,
+      atrasado: a.nivel === "risco",
+    };
+    if (etapa.quem === "obra" && r.solicitante_email) add(r.solicitante_email, r.solicitante_nome ?? "", item);
+    if (etapa.quem === "rh") for (const e of emailsRh) add(e, "", item);
+  }
+
+  let enviados = 0;
+  for (const [email, p] of porPessoa) {
+    p.itens.sort((x, y) => Number(y.atrasado) - Number(x.atrasado));
+    const { assunto, html } = emailResumoDiario({ nome: p.nome || "equipe RH", itens: p.itens });
+    await enviarEmail([email], assunto, html);
+    enviados++;
+  }
+  return NextResponse.json({ ok: true, enviados });
+}
