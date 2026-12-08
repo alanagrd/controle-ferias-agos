@@ -30,38 +30,29 @@ export default async function AppLayout({
 
   return (
     <div className="min-h-screen bg-agos-gray-light dark:bg-slate-950 transition-colors">
-      {/* Cabeçalho: barra escura (identidade AGOS) + sub-barra clara.
-          A barra do topo é sempre carvão, independente do tema. */}
-      <header className="sticky top-0 z-20">
-        <div className="bg-agos-charcoal-dark">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="inline-block w-2 h-2 rounded-full bg-agos-green" />
-              <div className="leading-none">
-                <div className="font-semibold text-[15px] text-white">
-                  Controle RH
-                </div>
-                <div className="text-[11px] text-white/40 mt-1">
-                  AGOS Serviços
-                </div>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0 overflow-x-auto">
-              <ModuleTabs />
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-white/40 hidden lg:inline">
-                {user.email}
-              </span>
-              <ThemeToggle />
-              <LogoutButton />
-            </div>
+      {/* Cabeçalho branco e minimalista: marca + módulos + usuário numa
+          linha, e as páginas do módulo ativo logo abaixo. */}
+      <header className="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-6">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="inline-block w-2 h-2 rounded-full bg-agos-green" />
+            <span className="font-semibold text-[15px] tracking-tight text-slate-900 dark:text-slate-100">
+              Controle RH
+            </span>
+          </div>
+          <div className="flex-1 min-w-0 overflow-x-auto">
+            <ModuleTabs />
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[13px] text-slate-500 dark:text-slate-400 hidden lg:inline mr-2">
+              {user.email}
+            </span>
+            <ThemeToggle />
+            <LogoutButton />
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <ModuleSubNav />
-          </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <ModuleSubNav />
         </div>
       </header>
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">{children}</main>

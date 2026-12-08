@@ -68,7 +68,7 @@ export default function VtImportacaoClient({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Importação
         </h1>
         <select
@@ -765,7 +765,7 @@ function ConciliacaoSecao({
           <button
             onClick={onAplicarTodos}
             disabled={aplicandoTodos}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3 py-1.5 disabled:opacity-60 whitespace-nowrap"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3 py-1.5 disabled:opacity-60 whitespace-nowrap"
           >
             {aplicandoTodos ? "Aplicando..." : `Aplicar todos (${pendentes})`}
           </button>
@@ -1020,7 +1020,7 @@ function ApontamentoTab({
 
       {!modoGeosonda && (
         <div className="flex flex-col gap-1 max-w-xs">
-          <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
             Obra deste apontamento
           </label>
           <select
@@ -1096,7 +1096,7 @@ function ApontamentoTab({
         <>
           <div className="grid grid-cols-4 gap-3">
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Prontos para importar
               </p>
               <p className="text-[22px] font-bold mt-1 text-agos-green-dark dark:text-agos-green-light">
@@ -1104,7 +1104,7 @@ function ApontamentoTab({
               </p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 De outra obra (ignorados)
               </p>
               <p className="text-[22px] font-bold mt-1 text-slate-400 dark:text-slate-500">
@@ -1112,7 +1112,7 @@ function ApontamentoTab({
               </p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Matrícula não encontrada
               </p>
               <p className="text-[22px] font-bold mt-1 text-red-600 dark:text-red-400">
@@ -1120,7 +1120,7 @@ function ApontamentoTab({
               </p>
             </div>
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
-              <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <p className="text-[12.5px] text-slate-500 dark:text-slate-400 font-medium">
                 Fora da competência atual
               </p>
               <p className="text-[22px] font-bold mt-1 text-amber-600 dark:text-amber-400">
@@ -1172,7 +1172,7 @@ function ApontamentoTab({
                 matchedUnicos.length === 0 ||
                 (!modoGeosonda && !obraSelecionada)
               }
-              className="ml-auto bg-agos-green hover:bg-agos-green-dark text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-60"
+              className="ml-auto bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-sm font-medium rounded-lg px-4 py-2 disabled:opacity-60"
             >
               {applying
                 ? "Importando..."
@@ -1315,7 +1315,7 @@ function ExportarPlanilhaTab({
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
             Obra (opcional)
           </label>
           <select
@@ -1334,7 +1334,7 @@ function ExportarPlanilhaTab({
         <button
           onClick={handleGerar}
           disabled={gerando || qtdAtivos === 0}
-          className="bg-agos-green hover:bg-agos-green-dark text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-60"
+          className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-sm font-medium rounded-lg px-4 py-2 disabled:opacity-60"
         >
           {gerando ? "Gerando..." : `Gerar planilha (${qtdAtivos})`}
         </button>
@@ -1601,7 +1601,7 @@ function ExportarBittiTab({
 
       {!modoGeosonda && (
         <div className="flex flex-col gap-1 max-w-xs">
-          <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
             Obra
           </label>
           <select
@@ -1630,7 +1630,7 @@ function ExportarBittiTab({
       <button
         onClick={handleGerar}
         disabled={gerando || (!modoGeosonda && !obraSelecionada)}
-        className="bg-agos-green hover:bg-agos-green-dark text-white text-sm font-semibold rounded-lg px-4 py-2 disabled:opacity-60"
+        className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-sm font-medium rounded-lg px-4 py-2 disabled:opacity-60"
       >
         {gerando
           ? "Gerando..."

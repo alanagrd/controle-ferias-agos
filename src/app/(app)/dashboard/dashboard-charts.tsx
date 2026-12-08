@@ -246,7 +246,7 @@ export default function DashboardClient({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
           Dashboard
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -256,7 +256,7 @@ export default function DashboardClient({
 
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
-          <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+          <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
             Cliente
           </span>
           <select
@@ -498,7 +498,7 @@ function Kpi({
 
   const content = (
     <>
-      <p className="text-[12px] uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-1">
+      <p className="text-[12.5px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
         {label}
         {onClick && <span aria-hidden className="text-slate-400">›</span>}
       </p>

@@ -61,7 +61,7 @@ export default function ColaboradorHoleritesClient({
 
   return (
     <div>
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Meus holerites
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
@@ -99,7 +99,7 @@ export default function ColaboradorHoleritesClient({
               <button
                 onClick={() => abrir(h)}
                 disabled={abrindo === h.id}
-                className="text-sm bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md px-4 py-2"
+                className="text-sm bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg px-4 py-2"
               >
                 {abrindo === h.id ? "Abrindo..." : "Abrir PDF"}
               </button>

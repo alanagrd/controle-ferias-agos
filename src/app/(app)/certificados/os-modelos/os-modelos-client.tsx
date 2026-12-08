@@ -133,7 +133,7 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Modelos de Ordem de Serviço
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -213,14 +213,14 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
                 <button
                   onClick={salvar}
                   disabled={salvando}
-                  className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3 py-1.5 disabled:opacity-60"
+                  className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3 py-1.5 disabled:opacity-60"
                 >
                   {salvando ? "Salvando…" : "Salvar"}
                 </button>
               </div>
 
               <label className="block max-w-[220px]">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   CBO
                 </span>
                 <input
@@ -231,7 +231,7 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
               </label>
 
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Atividades
                 </span>
                 <textarea
@@ -244,7 +244,7 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <span className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                     Riscos (grupo → fatores, um por linha)
                   </span>
                   <button
@@ -309,7 +309,7 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
               </div>
 
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   EPIs necessários
                 </span>
                 <textarea
@@ -321,7 +321,7 @@ export default function OsModelosClient({ modelos }: { modelos: OsModelo[] }) {
               </label>
 
               <label className="block">
-                <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
                   Medidas preventivas (uma por linha)
                 </span>
                 <textarea

@@ -53,7 +53,7 @@ export default function ConfigClient({
 
   return (
     <div className="max-w-3xl">
-      <h2 className="text-xl font-bold text-agos-charcoal dark:text-white mb-1">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100 mb-1">
         Configuração — texto do certificado
       </h2>
       <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
@@ -99,7 +99,7 @@ export default function ConfigClient({
           <button
             onClick={salvar}
             disabled={salvando}
-            className="bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md px-5 py-2 text-sm transition"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg px-5 py-2 text-sm transition"
           >
             {salvando ? "Salvando..." : "Salvar texto"}
           </button>

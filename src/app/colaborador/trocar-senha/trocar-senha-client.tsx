@@ -51,7 +51,7 @@ export default function TrocarSenhaClient() {
     <div className="min-h-screen flex items-center justify-center bg-agos-gray-light dark:bg-slate-950 px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-agos-charcoal dark:text-white">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Criar nova senha
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -89,7 +89,7 @@ export default function TrocarSenhaClient() {
           <button
             type="submit"
             disabled={salvando}
-            className="w-full bg-agos-green hover:bg-agos-green-dark disabled:opacity-60 text-white font-semibold rounded-md py-2.5 transition"
+            className="w-full bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white disabled:opacity-60 text-white font-medium rounded-lg py-2.5 transition"
           >
             {salvando ? "Salvando..." : "Salvar e entrar"}
           </button>

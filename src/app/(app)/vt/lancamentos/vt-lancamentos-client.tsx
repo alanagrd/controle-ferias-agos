@@ -113,7 +113,7 @@ export default function VtLancamentosClient({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Lançamentos avulsos
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -147,7 +147,7 @@ export default function VtLancamentosClient({
         <>
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col gap-1">
-              <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Cobrança do cliente
               </label>
               <select
@@ -163,7 +163,7 @@ export default function VtLancamentosClient({
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <label className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">
                 Ordenar por
               </label>
               <select
@@ -352,7 +352,7 @@ function EditLancamentoModal({
         </p>
         <div className="space-y-3">
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Data
             </span>
             <input
@@ -363,7 +363,7 @@ function EditLancamentoModal({
             />
           </label>
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Motivo
             </span>
             <select
@@ -381,7 +381,7 @@ function EditLancamentoModal({
             </select>
           </label>
           <label className="block">
-            <span className="block text-[11.5px] uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+            <span className="block text-[13px] text-slate-500 dark:text-slate-400 mb-1 font-medium">
               Valor (R$)
             </span>
             <input
@@ -412,7 +412,7 @@ function EditLancamentoModal({
           <button
             onClick={handleSave}
             disabled={loading}
-            className="bg-agos-green hover:bg-agos-green-dark text-white text-xs font-semibold rounded-lg px-3.5 py-2 disabled:opacity-60"
+            className="bg-agos-charcoal hover:bg-black dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white text-white text-xs font-medium rounded-lg px-3.5 py-2 disabled:opacity-60"
           >
             {loading ? "Salvando..." : "Salvar alterações"}
           </button>
