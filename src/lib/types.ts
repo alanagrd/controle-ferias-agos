@@ -129,6 +129,7 @@ export type ApontamentoVt = {
   id: string;
   func_comp_id: string;
   h50: number;
+  h60: number;
   h70: number;
   h100: number;
   faltas: number;

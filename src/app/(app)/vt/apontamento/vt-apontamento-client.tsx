@@ -25,6 +25,7 @@ type ApontamentoLite = Pick<
   | "id"
   | "func_comp_id"
   | "h50"
+  | "h60"
   | "h70"
   | "h100"
   | "faltas"
@@ -110,6 +111,7 @@ export default function VtApontamentoClient({
     !!a &&
     !!(
       a.h50 ||
+      a.h60 ||
       a.h70 ||
       a.h100 ||
       a.faltas ||
@@ -286,6 +288,7 @@ export default function VtApontamentoClient({
                 </th>
                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Matrícula</th>
                 <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">50%</th>
+                <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">60%</th>
                 <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">70%</th>
                 <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">100%</th>
                 <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">Faltas</th>
@@ -320,6 +323,9 @@ export default function VtApontamentoClient({
                   </td>
                   <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300">
                     {fmtNum(r.a?.h50)}
+                  </td>
+                  <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300">
+                    {fmtNum(r.a?.h60)}
                   </td>
                   <td className="py-2 px-3 text-right text-slate-700 dark:text-slate-300">
                     {fmtNum(r.a?.h70)}

@@ -949,6 +949,7 @@ function ApontamentoTab({
     const rows = matchedUnicos.map((c) => ({
       func_comp_id: c.funcComp!.id,
       h50: c.linha.h50,
+      h60: c.linha.h60,
       h70: c.linha.h70,
       h100: c.linha.h100,
       faltas: c.linha.faltas,
@@ -1443,6 +1444,7 @@ function ExportarBittiTab({
       cesta_basica: number | null;
       reembolso_vr: number | null;
       h50: number | null;
+      h60: number | null;
       h70: number | null;
       h100: number | null;
       faltas: number | null;
@@ -1464,7 +1466,7 @@ function ExportarBittiTab({
           supabase
             .from("vt_apontamento")
             .select(
-              "func_comp_id, valor_reembolso, valor_desconto, cesta_basica, reembolso_vr, h50, h70, h100, faltas, dsr, ad_not, premio, he_pausa, atraso, h_premio50"
+              "func_comp_id, valor_reembolso, valor_desconto, cesta_basica, reembolso_vr, h50, h60, h70, h100, faltas, dsr, ad_not, premio, he_pausa, atraso, h_premio50"
             )
             .in("func_comp_id", slice),
           supabase
@@ -1534,6 +1536,7 @@ function ExportarBittiTab({
         });
       }
       add(150, matricula, apt?.h50);
+      add(151, matricula, apt?.h60);
       add(146, matricula, apt?.h70);
       add(153, matricula, apt?.h100);
       add(553, matricula, apt?.faltas);

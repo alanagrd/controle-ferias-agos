@@ -25,7 +25,7 @@ type FuncCompLite = Pick<
 
 type ApontamentoLite = Pick<
   ApontamentoVt,
-  "id" | "func_comp_id" | "h50" | "h70" | "h100" | "faltas" | "dsr" | "ad_not" | "premio"
+  "id" | "func_comp_id" | "h50" | "h60" | "h70" | "h100" | "faltas" | "dsr" | "ad_not" | "premio"
 >;
 
 export default async function VtDashboardPage({
@@ -81,7 +81,7 @@ export default async function VtDashboardPage({
       fetchAllRows<ApontamentoLite>((from, to) =>
         supabase
           .from("vt_apontamento")
-          .select("id, func_comp_id, h50, h70, h100, faltas, dsr, ad_not, premio")
+          .select("id, func_comp_id, h50, h60, h70, h100, faltas, dsr, ad_not, premio")
           .order("id")
           .range(from, to)
       ),

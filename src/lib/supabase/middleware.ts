@@ -35,8 +35,10 @@ export async function updateSession(request: NextRequest) {
   const isColabArea = path.startsWith("/colaborador");
 
   // Sem sessão: manda para o login da área correspondente (admin x colaborador).
+  // Crons da Vercel não têm sessão: autenticam pelo CRON_SECRET na própria rota.
   if (!user) {
-    if (isAdminLogin || isColabLogin) return supabaseResponse;
+    if (isAdminLogin || isColabLogin || path.startsWith("/api/cron/"))
+      return supabaseResponse;
     const url = request.nextUrl.clone();
     url.pathname = isColabArea ? "/colaborador/login" : "/login";
     return NextResponse.redirect(url);

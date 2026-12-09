@@ -1,0 +1,388 @@
+// Regras do módulo de Rescisões: tipos de desligamento, etapas do fluxo,
+// documentos exigidos e prazos. Usado no servidor e no cliente.
+
+export type TipoRescisao =
+  | "sem_justa_causa"
+  | "pedido_demissao"
+  | "termino_experiencia"
+  | "obra_certa"
+  | "acordo"
+  | "justa_causa";
+
+export type AvisoPrevio = "indenizado" | "trabalhado" | "nao_se_aplica";
+
+export type Etapa =
+  | "analise_rh"
+  | "pendencia_obra"
+  | "documentos_obra"
+  | "calculo_rh"
+  | "conferencia_obra"
+  | "ajuste_rh"
+  | "pagamento"
+  | "assinatura_final"
+  | "finalizacao_rh"
+  | "concluida"
+  | "cancelada";
+
+export type DocTipo =
+  | "aviso"
+  | "aso"
+  | "trct"
+  | "extrato_fgts"
+  | "recibo_ferias"
+  | "comprovante_pagamento"
+  | "docs_assinados"
+  | "seguro_desemprego"
+  | "anexo";
+
+export const TIPOS: {
+  id: TipoRescisao;
+  label: string;
+  sub: string;
+  /** Nome do documento inicial que a obra sobe assinado (null = não tem). */
+  docInicial: string | null;
+  /** O sistema gera esse documento para a obra baixar. */
+  gerado: boolean;
+}[] = [
+  {
+    id: "sem_justa_causa",
+    label: "Sem justa causa",
+    sub: "Iniciativa da empresa",
+    docInicial: "Aviso de dispensa assinado",
+    gerado: true,
+  },
+  {
+    id: "pedido_demissao",
+    label: "Pedido de demissão",
+    sub: "Carta do funcionário",
+    docInicial: "Pedido de demissão assinado",
+    gerado: false,
+  },
+  {
+    id: "termino_experiencia",
+    label: "Término de experiência",
+    sub: "Fim do contrato de experiência",
+    docInicial: null,
+    gerado: false,
+  },
+  {
+    id: "obra_certa",
+    label: "Obra certa",
+    sub: "Fim da obra ou da etapa contratada",
+    docInicial: "Comunicado de dispensa assinado",
+    gerado: true,
+  },
+  {
+    id: "acordo",
+    label: "Acordo (art. 484-A)",
+    sub: "Comum acordo",
+    docInicial: "Termo de acordo assinado",
+    gerado: false,
+  },
+  {
+    id: "justa_causa",
+    label: "Justa causa",
+    sub: "Exige advertências anexas",
+    docInicial: "Comunicado de justa causa assinado",
+    gerado: false,
+  },
+];
+
+export function tipoInfo(t: string) {
+  return TIPOS.find((x) => x.id === t) ?? TIPOS[0];
+}
+
+/** Seguro-desemprego só existe na dispensa sem justa causa. */
+export function temSeguro(t: string): boolean {
+  return t === "sem_justa_causa";
+}
+
+export const AVISO_LABEL: Record<AvisoPrevio, string> = {
+  indenizado: "Indenizado",
+  trabalhado: "Trabalhado",
+  nao_se_aplica: "Não se aplica",
+};
+
+export const ETAPAS: Record<
+  Etapa,
+  { label: string; quem: "rh" | "obra" | null; ordem: number }
+> = {
+  analise_rh: { label: "Análise do RH", quem: "rh", ordem: 1 },
+  pendencia_obra: { label: "Pendência na solicitação", quem: "obra", ordem: 1 },
+  documentos_obra: { label: "Aviso assinado e ASO", quem: "obra", ordem: 2 },
+  calculo_rh: { label: "Cálculo e TRCT", quem: "rh", ordem: 3 },
+  conferencia_obra: { label: "Conferência da obra", quem: "obra", ordem: 4 },
+  ajuste_rh: { label: "Ajustar rescisão (alteração pedida)", quem: "rh", ordem: 4 },
+  pagamento: { label: "Pagamento", quem: "rh", ordem: 5 },
+  assinatura_final: { label: "Assinatura dos documentos", quem: "obra", ordem: 6 },
+  finalizacao_rh: { label: "Seguro-desemprego e FGTS", quem: "rh", ordem: 7 },
+  concluida: { label: "Concluída", quem: null, ordem: 8 },
+  cancelada: { label: "Cancelada", quem: null, ordem: 0 },
+};
+
+/** Barra de etapas do detalhe. */
+export function passos(tipo: string) {
+  return [
+    { label: "Solicitação", ordem: 0 },
+    { label: "Análise RH", ordem: 1 },
+    { label: tipoInfo(tipo).docInicial ? "Aviso e ASO" : "ASO", ordem: 2 },
+    { label: "Cálculo e TRCT", ordem: 3 },
+    { label: "Conferência da obra", ordem: 4 },
+    { label: "Pagamento", ordem: 5 },
+    { label: "Assinatura final", ordem: 6 },
+    { label: temSeguro(tipo) ? "Seguro e FGTS" : "FGTS", ordem: 7 },
+  ];
+}
+
+export const DOC_LABEL: Record<DocTipo, string> = {
+  aviso: "Aviso de dispensa",
+  aso: "ASO demissional",
+  trct: "TRCT",
+  extrato_fgts: "Extrato do FGTS",
+  recibo_ferias: "Recibo de férias",
+  comprovante_pagamento: "Comprovante de pagamento",
+  docs_assinados: "Documentos assinados pelo funcionário",
+  seguro_desemprego: "Guias do seguro-desemprego",
+  anexo: "Outros anexos",
+};
+
+/** Nome do doc "aviso" conforme o tipo (pedido, termo, comunicado...). */
+export function nomeDocInicial(tipo: string): string {
+  return tipoInfo(tipo).docInicial?.replace(/ assinado$/, "") ?? "Aviso";
+}
+
+/** Quem pode anexar cada documento e em que etapa ele passa a ser exigido. */
+export const DOC_REGRAS: Record<
+  Exclude<DocTipo, "anexo" | "recibo_ferias">,
+  { sigla: string; quem: "rh" | "obra"; ordem: number }
+> = {
+  aviso: { sigla: "AV", quem: "obra", ordem: 2 },
+  aso: { sigla: "ASO", quem: "obra", ordem: 2 },
+  trct: { sigla: "TR", quem: "rh", ordem: 3 },
+  extrato_fgts: { sigla: "EF", quem: "rh", ordem: 3 },
+  comprovante_pagamento: { sigla: "PG", quem: "rh", ordem: 5 },
+  docs_assinados: { sigla: "AS", quem: "obra", ordem: 6 },
+  seguro_desemprego: { sigla: "SD", quem: "rh", ordem: 7 },
+};
+
+export const DOCS_QUADRADOS = [
+  "aviso",
+  "aso",
+  "trct",
+  "extrato_fgts",
+  "comprovante_pagamento",
+  "docs_assinados",
+  "seguro_desemprego",
+] as const;
+
+export type StatusDoc = "ok" | "pendente" | "futuro" | "na";
+
+export function docAplica(doc: DocTipo, tipo: string): boolean {
+  if (doc === "aviso") return !!tipoInfo(tipo).docInicial;
+  if (doc === "seguro_desemprego") return temSeguro(tipo);
+  return true;
+}
+
+export function statusDoc(
+  doc: (typeof DOCS_QUADRADOS)[number],
+  tipo: string,
+  etapa: Etapa,
+  temArquivo: boolean
+): StatusDoc {
+  if (!docAplica(doc, tipo)) return "na";
+  if (temArquivo) return "ok";
+  if (etapa === "concluida") return "ok";
+  if (etapa === "cancelada") return "futuro";
+  return ETAPAS[etapa].ordem >= DOC_REGRAS[doc].ordem ? "pendente" : "futuro";
+}
+
+/** Documentos que precisam existir para sair de cada etapa. */
+export function exigidosParaAvancar(etapa: Etapa, tipo: string): DocTipo[] {
+  switch (etapa) {
+    case "documentos_obra":
+      return docAplica("aviso", tipo) ? ["aviso", "aso"] : ["aso"];
+    case "calculo_rh":
+    case "ajuste_rh":
+      return ["trct", "extrato_fgts"];
+    case "pagamento":
+      return ["comprovante_pagamento"];
+    case "assinatura_final":
+      return ["docs_assinados"];
+    case "finalizacao_rh":
+      return temSeguro(tipo) ? ["seguro_desemprego"] : [];
+    default:
+      return [];
+  }
+}
+
+export const HORAS_CAMPOS = [
+  { key: "he50", label: "Horas extras 50%" },
+  { key: "he60", label: "Horas extras 60%" },
+  { key: "he70", label: "Horas extras 70%" },
+  { key: "he100", label: "Horas extras 100%" },
+  { key: "ad_noturno", label: "Adicional noturno" },
+  { key: "faltas", label: "Faltas" },
+  { key: "atrasos", label: "Atrasos" },
+] as const;
+
+export type Horas = Partial<Record<(typeof HORAS_CAMPOS)[number]["key"], number>>;
+export type ItemBD = { tipo: "beneficio" | "desconto"; descricao: string; valor: number };
+
+export const DEVOLUCAO_ITENS = [
+  { key: "epi", label: "EPI" },
+  { key: "cracha", label: "Crachá" },
+  { key: "ferramentas", label: "Ferramentas" },
+  { key: "uniforme", label: "Uniforme" },
+] as const;
+
+export const ALTERACAO_CATEGORIAS = [
+  "Horas extras",
+  "Faltas",
+  "Benefícios",
+  "Descontos",
+  "Datas",
+  "Outro",
+];
+
+// ---------- datas ----------
+
+/** "YYYY-MM-DD" → Date local sem deslocar o fuso. */
+export function parseData(v: string): Date {
+  const [y, m, d] = v.slice(0, 10).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function isoData(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function fmtData(v: string | null | undefined): string {
+  if (!v) return "—";
+  const d = parseData(v);
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+}
+
+export function fmtDataHora(v: string | null | undefined): string {
+  if (!v) return "—";
+  return new Date(v).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Art. 477 §6º: pagamento até 10 dias corridos do término do contrato. */
+export function calcPrazoPagamento(dataDesligamento: string): string {
+  const d = parseData(dataDesligamento);
+  d.setDate(d.getDate() + 10);
+  return isoData(d);
+}
+
+/** Prazo de conferência da obra: 2 dias úteis (seg–sex), fim do dia. */
+export function calcPrazoConferencia(agora = new Date()): Date {
+  const d = new Date(agora);
+  let uteis = 0;
+  while (uteis < 2) {
+    d.setDate(d.getDate() + 1);
+    const dia = d.getDay();
+    if (dia !== 0 && dia !== 6) uteis++;
+  }
+  d.setHours(23, 59, 0, 0);
+  return d;
+}
+
+/** Diferença em dias corridos entre hoje e a data (negativo = vencido). */
+export function diasAte(v: string): number {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  return Math.round((parseData(v).getTime() - hoje.getTime()) / 86400000);
+}
+
+export function fmtMoeda(n: number): string {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+export function fmtHoras(n: number | undefined): string {
+  if (!n) return "—";
+  return `${String(n).replace(".", ",")} h`;
+}
+
+export type RescisaoRow = {
+  id: string;
+  funcionario_id: string | null;
+  func_nome: string;
+  func_codigo: string | null;
+  func_cargo: string | null;
+  func_obra: string | null;
+  func_cliente: string | null;
+  func_admissao: string | null;
+  tipo: TipoRescisao;
+  aviso_previo: AvisoPrevio;
+  data_desligamento: string;
+  motivo: string | null;
+  horas: Horas;
+  itens: ItemBD[];
+  devolucao: Record<string, boolean>;
+  observacoes: string | null;
+  etapa: Etapa;
+  pendencia: string | null;
+  prazo_pagamento: string | null;
+  prazo_conferencia: string | null;
+  solicitante_id: string | null;
+  solicitante_nome: string | null;
+  solicitante_email: string | null;
+  responsavel_rh_nome: string | null;
+  criado_em: string;
+  atualizado_em: string;
+  concluida_em: string | null;
+};
+
+export type DocumentoRow = {
+  id: string;
+  rescisao_id: string;
+  tipo: DocTipo;
+  versao: number;
+  ativo: boolean;
+  storage_path: string;
+  nome_arquivo: string;
+  tamanho: number | null;
+  enviado_por: string | null;
+  enviado_por_nome: string | null;
+  criado_em: string;
+};
+
+export type EventoRow = {
+  id: string;
+  user_nome: string | null;
+  papel: "rh" | "obra" | "sistema" | null;
+  acao: string;
+  mensagem: string | null;
+  criado_em: string;
+};
+
+/** Situação de prazo para destacar no painel. */
+export function alertaPrazo(r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia">): {
+  texto: string;
+  nivel: "ok" | "atencao" | "risco" | "neutro";
+} {
+  if (r.etapa === "concluida") return { texto: "Concluída", nivel: "neutro" };
+  if (r.etapa === "cancelada") return { texto: "Cancelada", nivel: "neutro" };
+  if (r.etapa === "conferencia_obra" && r.prazo_conferencia) {
+    const dias = diasAte(r.prazo_conferencia.slice(0, 10));
+    const txt =
+      dias < 0 ? "Conferência atrasada" : dias === 0 ? "Conferir hoje" : dias === 1 ? "Conferir até amanhã" : `Conferir até ${fmtData(r.prazo_conferencia)}`;
+    return { texto: txt, nivel: dias <= 1 ? "risco" : "atencao" };
+  }
+  const pagou = ["assinatura_final", "finalizacao_rh"].includes(r.etapa);
+  if (r.prazo_pagamento && !pagou) {
+    const dias = diasAte(r.prazo_pagamento);
+    if (dias < 0) return { texto: `Pagamento vencido há ${-dias} dia${dias === -1 ? "" : "s"}`, nivel: "risco" };
+    if (dias === 0) return { texto: "Pagamento vence hoje", nivel: "risco" };
+    if (dias === 1) return { texto: "Pagamento vence amanhã", nivel: "risco" };
+    return { texto: `D+10 · ${dias} dias`, nivel: dias <= 3 ? "atencao" : "ok" };
+  }
+  if (pagou) return { texto: "Pago", nivel: "ok" };
+  return { texto: "—", nivel: "neutro" };
+}

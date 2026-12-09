@@ -4,7 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-type Modulo = "ferias" | "aso" | "vt" | "certificados" | "holerites";
+type Modulo =
+  | "ferias"
+  | "aso"
+  | "vt"
+  | "certificados"
+  | "holerites"
+  | "rescisoes";
 
 type NavLink = { href: string; label: string };
 type NavGroup = { label: string; children: NavLink[] };
@@ -60,7 +66,15 @@ const MODULE_LINKS: Record<Modulo, NavEntry[]> = {
     { href: "/holerites/importacao", label: "Importação" },
     { href: "/holerites/acessos", label: "Acessos" },
   ],
+  rescisoes: [
+    { href: "/rescisoes", label: "Painel" },
+    { href: "/rescisoes/nova", label: "Nova rescisão" },
+    { href: "/rescisoes/config", label: "Configuração" },
+  ],
 };
+
+// Links que o usuário de obra não vê (só RH).
+const SO_RH = new Set(["/rescisoes/config"]);
 
 const MODULE_TABS: { id: Modulo; href: string; label: string }[] = [
   { id: "ferias", href: "/dashboard", label: "Férias" },
@@ -68,6 +82,7 @@ const MODULE_TABS: { id: Modulo; href: string; label: string }[] = [
   { id: "vt", href: "/vt/dashboard", label: "VT" },
   { id: "certificados", href: "/certificados/emitir", label: "Certificados" },
   { id: "holerites", href: "/holerites/funcionarios", label: "Holerites" },
+  { id: "rescisoes", href: "/rescisoes", label: "Rescisões" },
 ];
 
 function moduloAtivo(pathname: string | null): Modulo {
@@ -75,10 +90,20 @@ function moduloAtivo(pathname: string | null): Modulo {
   if (pathname?.startsWith("/vt")) return "vt";
   if (pathname?.startsWith("/certificados")) return "certificados";
   if (pathname?.startsWith("/holerites")) return "holerites";
+  if (pathname?.startsWith("/rescisoes")) return "rescisoes";
   return "ferias";
 }
 
 function rotaAtiva(pathname: string | null, href: string): boolean {
+  // "/rescisoes" é raiz do módulo: só fica ativo nele mesmo ou no detalhe.
+  if (href === "/rescisoes") {
+    return (
+      pathname === href ||
+      (!!pathname?.startsWith(href + "/") &&
+        !pathname.startsWith("/rescisoes/nova") &&
+        !pathname.startsWith("/rescisoes/config"))
+    );
+  }
   return pathname === href || !!pathname?.startsWith(href + "/");
 }
 
@@ -179,12 +204,15 @@ function GrupoNav({
 }
 
 /** Sub-navegação do módulo ativo — barra clara. */
-export function ModuleSubNav() {
+export function ModuleSubNav({ obra = false }: { obra?: boolean }) {
   const pathname = usePathname();
-  const active = moduloAtivo(pathname);
+  const active = obra ? "rescisoes" : moduloAtivo(pathname);
+  const links = MODULE_LINKS[active].filter(
+    (e) => !obra || isGroup(e) || !SO_RH.has(e.href)
+  );
   return (
     <nav className="flex items-center gap-1 flex-wrap">
-      {MODULE_LINKS[active].map((entry) =>
+      {links.map((entry) =>
         isGroup(entry) ? (
           <GrupoNav key={entry.label} grupo={entry} pathname={pathname} />
         ) : (

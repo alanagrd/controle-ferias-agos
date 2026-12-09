@@ -39,6 +39,7 @@ export type LinhaApontamento = {
   /** Reembolso de VR ao funcionário (coluna Vr M.A 274). */
   reembolsoVr: number;
   h50: number;
+  h60: number;
   h70: number;
   h100: number;
   faltas: number;
@@ -81,6 +82,7 @@ const HEADER_MATCHERS: Partial<Record<CampoNumerico, (c: string) => boolean>> = 
   // "Vr M.A 274" = reembolso de VR (obra); exclui "Vr M.A 904 AGOS".
   reembolsoVr: (c) => c.includes("vrma") && !c.includes("agos"),
   h50: (c) => c.includes("50"),
+  h60: (c) => c.includes("60"),
   h70: (c) => c.includes("70"),
   h100: (c) => c.includes("100"),
   faltas: (c) => c.includes("faltas") || c.includes("falta"),
@@ -105,6 +107,7 @@ const HEADER_MATCHERS_GEOSONDA: Partial<Record<CampoNumerico, (c: string) => boo
   // lançamentos avulsos (cards) do mês; importá-la aqui duplicaria.
   faltas: (c) => c.includes("falta") || c.includes("553"),
   h50: (c) => c.includes("150"),
+  h60: (c) => c.includes("151"),
   h100: (c) => c.includes("153"),
   hePausa: (c) => c.includes("hepausa") || c.includes("140"),
   adNot: (c) => c.includes("adnot") || c.includes("184"),
@@ -309,6 +312,7 @@ export async function parseApontamentoXlsx(
       vrValor: colMap.vrValor != null ? numOuNull(row[colMap.vrValor]) : null,
       reembolsoVr: colMap.reembolsoVr != null ? num(row[colMap.reembolsoVr]) : 0,
       h50: colMap.h50 != null ? num(row[colMap.h50]) : 0,
+      h60: colMap.h60 != null ? num(row[colMap.h60]) : 0,
       h70: colMap.h70 != null ? num(row[colMap.h70]) : 0,
       h100: colMap.h100 != null ? num(row[colMap.h100]) : 0,
       faltas: colMap.faltas != null ? num(row[colMap.faltas]) : 0,
