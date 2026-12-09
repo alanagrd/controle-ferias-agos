@@ -42,7 +42,7 @@ export function DocQuadrados({
         return (
           <span
             key={d}
-            title={`${nome}: ${d === "aso" && semAso && st === "na" ? "dispensado (menos de 3 meses de casa)" : d === "extrato_fgts" && st === "futuro" ? "opcional" : TXT[st]}`}
+            title={`${nome}: ${d === "aso" && semAso && st === "na" ? "dispensado (menos de 3 meses de casa)" : TXT[st]}`}
             className={`inline-flex items-center justify-center h-6 min-w-[30px] px-1 rounded-md border text-[10.5px] font-semibold tracking-tight ${ESTILO[st]}`}
           >
             {DOC_REGRAS[d].sigla}
@@ -56,7 +56,7 @@ export function DocQuadrados({
 export function LegendaDocs() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-500 dark:text-slate-400">
-      <span>AV Aviso · ASO · TR TRCT · EF Extrato FGTS · PG Pagamento · AS Assinatura · SD Seguro-desemprego</span>
+      <span>AV Aviso · ASO · TR TRCT · PG Pagamento · AS Assinatura · EF Extrato FGTS · SD Seguro-desemprego</span>
       {(["ok", "pendente", "futuro", "na"] as StatusDoc[]).map((s) => (
         <span key={s} className="inline-flex items-center gap-1.5">
           <span className={`inline-block w-3 h-3 rounded border ${ESTILO[s]}`} />

@@ -142,9 +142,9 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
       ? "ASO demissional: dispensado (menos de 3 meses de casa)"
       : "ASO demissional",
     "TRCT",
-    "Extrato do FGTS (opcional)",
     "Comprovante de pagamento",
     "Documentos assinados pelo funcionário",
+    "Extrato do FGTS",
     temSeguro(tipo) ? "Guias do seguro-desemprego" : null,
   ].filter(Boolean) as string[];
 

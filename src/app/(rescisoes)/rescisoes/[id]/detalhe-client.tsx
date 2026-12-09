@@ -48,9 +48,9 @@ const LISTA: DocTipo[] = [
   "aviso",
   "aso",
   "trct",
-  "extrato_fgts",
   "comprovante_pagamento",
   "docs_assinados",
+  "extrato_fgts",
   "seguro_desemprego",
   "anexo",
 ];
@@ -176,7 +176,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const semAso = asoDispensado(r.func_admissao, r.data_desligamento);
   const exigidos = exigidosParaAvancar(r.etapa, r.tipo, semAso);
   // Opcional nesta rescisão: não conta no "x de y" nem fica pendente.
-  const opcional = (t: DocTipo) => t === "extrato_fgts" || (t === "aso" && semAso);
+  const opcional = (t: DocTipo) => t === "aso" && semAso;
   const faltam = exigidos.filter((t) => !temDoc(t));
   const ultimoPedido = eventos.find((e) => e.acao === "pediu alteração");
   const versaoTrct = ativos.find((d) => d.tipo === "trct")?.versao ?? 0;
@@ -259,7 +259,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {ultimoPedido.user_nome}: “{ultimoPedido.mensagem}”{"\n"}Anexe a nova versão do TRCT e envie de novo para conferência.
             </span>
           ) : papel === "rh" ? (
-            "Anexe o TRCT (e o extrato do FGTS, se já tiver) e envie para a obra conferir."
+            "Anexe o TRCT e envie para a obra conferir. O extrato do FGTS só é cobrado na última etapa."
           ) : (
             "Quando o TRCT estiver pronto, ele volta para você conferir."
           );
@@ -281,8 +281,10 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         botoes = [botao("enviar_assinados", "Enviar documentos assinados")];
         break;
       case "finalizacao_rh":
-        titulo = temSeguro(r.tipo) ? "Lançar seguro-desemprego e concluir" : "Conferir FGTS e concluir";
-        texto = temSeguro(r.tipo) ? "Anexe as guias do seguro-desemprego e conclua." : "Sem seguro-desemprego neste tipo. Confira o FGTS e conclua.";
+        titulo = temSeguro(r.tipo) ? "Anexar extrato do FGTS e seguro-desemprego" : "Anexar extrato do FGTS e concluir";
+        texto = temSeguro(r.tipo)
+          ? "Anexe o extrato do FGTS e as guias do seguro-desemprego e conclua."
+          : "Sem seguro-desemprego neste tipo. Anexe o extrato do FGTS e conclua.";
         botoes = [botao("concluir", "Concluir rescisão")];
         break;
       case "concluida":
@@ -443,7 +445,6 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                             Dispensado · admitido em {fmtData(r.func_admissao)}, menos de 3 meses antes do desligamento
                           </div>
                         )}
-                        {!vigentes.length && t === "extrato_fgts" && <div className="text-[12px] text-slate-400">Opcional · não trava o andamento</div>}
                         {t === "anexo" && !versoes.length && <div className="text-[12px] text-slate-400">Pedido de demissão, advertências, fotos, etc.</div>}
                       </div>
                       {podeAnexar(t) && (

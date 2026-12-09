@@ -146,7 +146,7 @@ export const TRANSICOES: Record<string, Transicao> = {
     papel: "obra",
     evento: "enviou os documentos assinados",
     titulo: "Documentos assinados recebidos",
-    texto: "A obra enviou os documentos assinados. Falta lançar seguro-desemprego/FGTS e concluir.",
+    texto: "A obra enviou os documentos assinados. Falta anexar o extrato do FGTS (e o seguro-desemprego, se houver) e concluir.",
   },
   concluir: {
     de: ["finalizacao_rh"],

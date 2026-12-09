@@ -166,7 +166,7 @@ export const DOC_REGRAS: Record<
   aviso: { sigla: "AV", quem: "obra", ordem: 2 },
   aso: { sigla: "ASO", quem: "obra", ordem: 2 },
   trct: { sigla: "TR", quem: "rh", ordem: 3 },
-  extrato_fgts: { sigla: "EF", quem: "rh", ordem: 3 },
+  extrato_fgts: { sigla: "EF", quem: "rh", ordem: 7 },
   comprovante_pagamento: { sigla: "PG", quem: "rh", ordem: 5 },
   docs_assinados: { sigla: "AS", quem: "obra", ordem: 6 },
   seguro_desemprego: { sigla: "SD", quem: "rh", ordem: 7 },
@@ -176,9 +176,9 @@ export const DOCS_QUADRADOS = [
   "aviso",
   "aso",
   "trct",
-  "extrato_fgts",
   "comprovante_pagamento",
   "docs_assinados",
+  "extrato_fgts",
   "seguro_desemprego",
 ] as const;
 
@@ -199,9 +199,6 @@ export function asoDispensado(admissao: string | null | undefined, desligamento:
   return parseData(desligamento) < limite;
 }
 
-/** Documentos opcionais: nunca ficam "pendentes" nem travam o andamento. */
-const DOCS_OPCIONAIS = new Set<DocTipo>(["extrato_fgts"]);
-
 export function statusDoc(
   doc: (typeof DOCS_QUADRADOS)[number],
   tipo: string,
@@ -212,7 +209,6 @@ export function statusDoc(
   if (!docAplica(doc, tipo)) return "na";
   if (temArquivo) return "ok";
   if (doc === "aso" && semAso) return "na";
-  if (DOCS_OPCIONAIS.has(doc)) return "futuro";
   if (etapa === "concluida") return "ok";
   if (etapa === "cancelada") return "futuro";
   return ETAPAS[etapa].ordem >= DOC_REGRAS[doc].ordem ? "pendente" : "futuro";
@@ -235,7 +231,8 @@ export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false):
     case "assinatura_final":
       return ["docs_assinados"];
     case "finalizacao_rh":
-      return temSeguro(tipo) ? ["seguro_desemprego"] : [];
+      // Extrato do FGTS só é cobrado no fim, para não travar o pagamento.
+      return temSeguro(tipo) ? ["extrato_fgts", "seguro_desemprego"] : ["extrato_fgts"];
     default:
       return [];
   }
