@@ -10,6 +10,6 @@ export default async function EditarRescisaoPage(props: PageProps<"/rescisoes/[i
   const supabase = await createClient();
   const { data } = await supabase.from("rescisoes").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
-  if (!["analise_rh", "pendencia_obra"].includes(data.etapa)) redirect(`/rescisoes/${id}`);
+  if (!["analise_rh", "pendencia_obra", "documentos_obra"].includes(data.etapa)) redirect(`/rescisoes/${id}`);
   return <SolicitacaoForm editar={data as RescisaoRow} />;
 }

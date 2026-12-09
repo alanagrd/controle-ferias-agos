@@ -5,6 +5,7 @@ import {
   calcPrazoConferencia,
   exigidosParaAvancar,
   asoDispensado,
+  etapaInicial,
   DOC_LABEL,
   type DocTipo,
   type Etapa,
@@ -71,6 +72,8 @@ type Transicao = {
   titulo: string;
   texto: string;
   exigeMensagem?: boolean;
+  /** Avisa por e-mail na hora. O resto entra só no resumo diário das 8h. */
+  avisar?: boolean;
 };
 
 export const TRANSICOES: Record<string, Transicao> = {
@@ -83,13 +86,14 @@ export const TRANSICOES: Record<string, Transicao> = {
     texto: "Baixe o aviso no sistema, colha a assinatura e envie o aviso assinado junto com o ASO demissional.",
   },
   devolver: {
-    de: ["analise_rh"],
+    de: ["analise_rh", "documentos_obra", "calculo_rh"],
     para: "pendencia_obra",
     papel: "rh",
     evento: "devolveu com pendência",
     titulo: "O RH devolveu a solicitação",
     texto: "Há uma pendência na solicitação. Corrija e reenvie para o RH.",
     exigeMensagem: true,
+    avisar: true,
   },
   reenviar: {
     de: ["pendencia_obra"],
@@ -103,9 +107,9 @@ export const TRANSICOES: Record<string, Transicao> = {
     de: ["documentos_obra"],
     para: "calculo_rh",
     papel: "obra",
-    evento: "enviou aviso assinado e ASO",
-    titulo: "Aviso e ASO recebidos",
-    texto: "A obra enviou os documentos. A rescisão pode ser calculada.",
+    evento: "enviou o aviso assinado",
+    titulo: "Aviso assinado recebido",
+    texto: "A obra enviou o aviso assinado. A rescisão pode ser calculada.",
   },
   enviar_conferencia: {
     de: ["calculo_rh", "ajuste_rh"],
@@ -114,6 +118,7 @@ export const TRANSICOES: Record<string, Transicao> = {
     evento: "enviou a rescisão para conferência",
     titulo: "Rescisão pronta para conferir",
     texto: "O RH anexou o TRCT. Confira os valores e aprove ou peça alteração em até 2 dias úteis.",
+    avisar: true,
   },
   aprovar_conferencia: {
     de: ["conferencia_obra"],
@@ -131,6 +136,7 @@ export const TRANSICOES: Record<string, Transicao> = {
     titulo: "A obra pediu alteração na rescisão",
     texto: "Ajuste a rescisão e envie uma nova versão do TRCT para conferência.",
     exigeMensagem: true,
+    avisar: true,
   },
   confirmar_pagamento: {
     de: ["pagamento"],
@@ -146,7 +152,7 @@ export const TRANSICOES: Record<string, Transicao> = {
     papel: "obra",
     evento: "enviou os documentos assinados",
     titulo: "Documentos assinados recebidos",
-    texto: "A obra enviou os documentos assinados. Falta anexar o extrato do FGTS (e o seguro-desemprego, se houver) e concluir.",
+    texto: "A obra enviou os documentos assinados. Falta conferir ASO, extrato do FGTS (e seguro-desemprego, se houver) e concluir.",
   },
   concluir: {
     de: ["finalizacao_rh"],
@@ -172,6 +178,7 @@ export const TRANSICOES: Record<string, Transicao> = {
     titulo: "Rescisão cancelada",
     texto: "A rescisão foi cancelada pelo RH.",
     exigeMensagem: true,
+    avisar: true,
   },
 };
 
@@ -207,7 +214,8 @@ export async function executarAcao(
     resc.tipo,
     asoDispensado(resc.func_admissao, resc.data_desligamento)
   );
-  if (exigidos.length && acao !== "cancelar") {
+  // Documentos só são cobrados para avançar; devolver e cancelar nunca travam.
+  if (exigidos.length && acao !== "cancelar" && acao !== "devolver") {
     const { data: docs } = await supabase
       .from("rescisao_documentos")
       .select("tipo")
@@ -219,7 +227,24 @@ export async function executarAcao(
       return { erro: `Falta anexar: ${faltam.map((d) => DOC_LABEL[d]).join(", ")}.`, status: 400 };
   }
 
-  const upd: Record<string, unknown> = { etapa: t.para, atualizado_em: new Date().toISOString() };
+  // Reenvio após pendência: volta para colher o aviso se ainda não foi anexado;
+  // senão segue direto para o cálculo.
+  let destino = t.para;
+  if (acao === "reenviar") {
+    destino = etapaInicial(resc.tipo);
+    if (destino === "documentos_obra") {
+      const { data: av } = await supabase
+        .from("rescisao_documentos")
+        .select("id")
+        .eq("rescisao_id", id)
+        .eq("tipo", "aviso")
+        .eq("ativo", true)
+        .limit(1);
+      if (av?.length) destino = "calculo_rh";
+    }
+  }
+
+  const upd: Record<string, unknown> = { etapa: destino, atualizado_em: new Date().toISOString() };
   if (acao === "aprovar") {
     upd.responsavel_rh_id = s.userId;
     upd.responsavel_rh_nome = s.nome;
@@ -235,6 +260,6 @@ export async function executarAcao(
   if (error) return { erro: error.message, status: 500 };
 
   await registrarEvento(supabase, s, id, t.evento, mensagem);
-  await notificarEtapa(supabase, resc, t.para, t.titulo, t.texto, mensagem);
+  if (t.avisar) await notificarEtapa(supabase, resc, destino, t.titulo, t.texto, mensagem);
   return { ok: true };
 }

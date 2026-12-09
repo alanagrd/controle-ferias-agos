@@ -109,13 +109,13 @@ export const ETAPAS: Record<
 > = {
   analise_rh: { label: "Análise do RH", quem: "rh", ordem: 1 },
   pendencia_obra: { label: "Pendência na solicitação", quem: "obra", ordem: 1 },
-  documentos_obra: { label: "Aviso assinado e ASO", quem: "obra", ordem: 2 },
+  documentos_obra: { label: "Aviso assinado", quem: "obra", ordem: 2 },
   calculo_rh: { label: "Cálculo e TRCT", quem: "rh", ordem: 3 },
   conferencia_obra: { label: "Conferência da obra", quem: "obra", ordem: 4 },
   ajuste_rh: { label: "Ajustar rescisão (alteração pedida)", quem: "rh", ordem: 4 },
   pagamento: { label: "Pagamento", quem: "rh", ordem: 5 },
   assinatura_final: { label: "Assinatura dos documentos", quem: "obra", ordem: 6 },
-  finalizacao_rh: { label: "Seguro-desemprego e FGTS", quem: "rh", ordem: 7 },
+  finalizacao_rh: { label: "Documentos finais", quem: "rh", ordem: 7 },
   concluida: { label: "Concluída", quem: null, ordem: 8 },
   cancelada: { label: "Cancelada", quem: null, ordem: 0 },
 };
@@ -127,17 +127,22 @@ export function podeExcluir(etapa: Etapa, papel: "rh" | "obra"): boolean {
   return etapa === "analise_rh" || etapa === "pendencia_obra" || etapa === "documentos_obra";
 }
 
+/** Etapa em que a solicitação nasce: a própria obra confere e já segue
+ *  para colher a assinatura do aviso. Sem documento inicial, vai direto ao RH. */
+export function etapaInicial(tipo: string): Etapa {
+  return tipoInfo(tipo).docInicial ? "documentos_obra" : "calculo_rh";
+}
+
 /** Barra de etapas do detalhe. */
 export function passos(tipo: string) {
   return [
-    { label: "Solicitação", ordem: 0 },
-    { label: "Análise RH", ordem: 1 },
-    { label: tipoInfo(tipo).docInicial ? "Aviso e ASO" : "ASO", ordem: 2 },
+    { label: "Solicitação", ordem: 1 },
+    ...(tipoInfo(tipo).docInicial ? [{ label: "Aviso assinado", ordem: 2 }] : []),
     { label: "Cálculo e TRCT", ordem: 3 },
     { label: "Conferência da obra", ordem: 4 },
     { label: "Pagamento", ordem: 5 },
     { label: "Assinatura final", ordem: 6 },
-    { label: temSeguro(tipo) ? "Seguro e FGTS" : "FGTS", ordem: 7 },
+    { label: temSeguro(tipo) ? "ASO, FGTS e seguro" : "ASO e FGTS", ordem: 7 },
   ];
 }
 
@@ -164,7 +169,7 @@ export const DOC_REGRAS: Record<
   { sigla: string; quem: "rh" | "obra"; ordem: number }
 > = {
   aviso: { sigla: "AV", quem: "obra", ordem: 2 },
-  aso: { sigla: "ASO", quem: "obra", ordem: 2 },
+  aso: { sigla: "ASO", quem: "obra", ordem: 7 },
   trct: { sigla: "TR", quem: "rh", ordem: 3 },
   extrato_fgts: { sigla: "EF", quem: "rh", ordem: 7 },
   comprovante_pagamento: { sigla: "PG", quem: "rh", ordem: 5 },
@@ -174,10 +179,10 @@ export const DOC_REGRAS: Record<
 
 export const DOCS_QUADRADOS = [
   "aviso",
-  "aso",
   "trct",
   "comprovante_pagamento",
   "docs_assinados",
+  "aso",
   "extrato_fgts",
   "seguro_desemprego",
 ] as const;
@@ -217,12 +222,8 @@ export function statusDoc(
 /** Documentos que precisam existir para sair de cada etapa. */
 export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false): DocTipo[] {
   switch (etapa) {
-    case "documentos_obra": {
-      const l: DocTipo[] = [];
-      if (docAplica("aviso", tipo)) l.push("aviso");
-      if (!semAso) l.push("aso");
-      return l;
-    }
+    case "documentos_obra":
+      return docAplica("aviso", tipo) ? ["aviso"] : [];
     case "calculo_rh":
     case "ajuste_rh":
       return ["trct"];
@@ -230,9 +231,13 @@ export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false):
       return ["comprovante_pagamento"];
     case "assinatura_final":
       return ["docs_assinados"];
-    case "finalizacao_rh":
-      // Extrato do FGTS só é cobrado no fim, para não travar o pagamento.
-      return temSeguro(tipo) ? ["extrato_fgts", "seguro_desemprego"] : ["extrato_fgts"];
+    case "finalizacao_rh": {
+      // ASO e extrato do FGTS só são cobrados no fim, para não travar o andamento.
+      const l: DocTipo[] = semAso ? [] : ["aso"];
+      l.push("extrato_fgts");
+      if (temSeguro(tipo)) l.push("seguro_desemprego");
+      return l;
+    }
     default:
       return [];
   }

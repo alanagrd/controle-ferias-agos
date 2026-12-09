@@ -138,12 +138,12 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
   const checklist = [
     info.docInicial ? `${info.docInicial}${info.gerado ? " (o sistema gera)" : ""}` : null,
     tipo === "justa_causa" ? "Advertências e suspensões (anexe aqui)" : null,
-    func && data && asoDispensado(func.admissao, data)
-      ? "ASO demissional: dispensado (menos de 3 meses de casa)"
-      : "ASO demissional",
     "TRCT",
     "Comprovante de pagamento",
     "Documentos assinados pelo funcionário",
+    func && data && asoDispensado(func.admissao, data)
+      ? "ASO demissional: dispensado (menos de 3 meses de casa)"
+      : "ASO demissional (pode vir depois)",
     "Extrato do FGTS",
     temSeguro(tipo) ? "Guias do seguro-desemprego" : null,
   ].filter(Boolean) as string[];
@@ -158,7 +158,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
           {editar ? "Editar solicitação" : "Nova solicitação de rescisão"}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          O RH analisa e devolve o aviso de dispensa para assinatura.
+          Confira os dados antes de enviar: em seguida você já baixa o aviso para colher a assinatura.
         </p>
       </div>
 
@@ -406,7 +406,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
               Cancelar
             </Link>
             <button onClick={enviar} disabled={salvando} className={btnPrimario}>
-              {salvando ? "Enviando…" : editar ? "Salvar alterações" : "Enviar para o RH"}
+              {salvando ? "Enviando…" : editar ? "Salvar alterações" : "Abrir solicitação"}
             </button>
           </div>
         </div>
@@ -434,10 +434,10 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
               <h3 className="text-[14px] font-semibold text-slate-900 dark:text-slate-100 mb-3">Depois de enviar</h3>
               <ol className="space-y-2.5">
                 {[
-                  "O RH confere e aprova (ou devolve pedindo ajuste).",
                   "O sistema gera o aviso com os dados do funcionário para você baixar.",
-                  "Você colhe a assinatura e sobe o aviso assinado e o ASO (quando exigido).",
+                  "Você colhe a assinatura e anexa o aviso assinado. O RH começa o cálculo.",
                   "O RH faz a rescisão e você confere antes do pagamento.",
+                  "O ASO pode ser anexado quando sair da clínica; só é cobrado no fim.",
                 ].map((t, i) => (
                   <li key={i} className="flex gap-2.5 text-[13px] text-slate-600 dark:text-slate-300">
                     <span className="w-5 h-5 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center justify-center">{i + 1}</span>

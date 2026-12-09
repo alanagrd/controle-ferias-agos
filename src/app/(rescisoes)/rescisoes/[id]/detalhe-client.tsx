@@ -46,10 +46,10 @@ type Props = {
 // Ordem da lista de documentos do detalhe.
 const LISTA: DocTipo[] = [
   "aviso",
-  "aso",
   "trct",
   "comprovante_pagamento",
   "docs_assinados",
+  "aso",
   "extrato_fgts",
   "seguro_desemprego",
   "anexo",
@@ -222,26 +222,23 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
           <Link key="ed" href={`/rescisoes/${r.id}/editar`} className={btnSecundario}>
             Editar solicitação
           </Link>,
-          botao("reenviar", "Reenviar ao RH"),
+          botao("reenviar", "Corrigido, reenviar"),
         ];
         break;
       case "documentos_obra":
-        if (semAso) {
-          titulo = info.docInicial ? `Colher assinatura e enviar ${nomeDocInicial(r.tipo).toLowerCase()}` : "Enviar ao RH";
-          texto =
-            (info.gerado
-              ? "Baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo. "
-              : info.docInicial
-                ? `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado. `
-                : "") + "ASO demissional dispensado: o funcionário tem menos de 3 meses de casa.";
-        } else {
-          titulo = info.docInicial ? `Colher assinatura e enviar ${nomeDocInicial(r.tipo).toLowerCase()} e ASO` : "Enviar o ASO demissional";
-          texto = info.gerado
-            ? "Baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo junto com o ASO demissional."
-            : info.docInicial
-              ? `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado e o ASO demissional.`
-              : "Anexe abaixo o ASO demissional.";
-        }
+        titulo = papel === "obra" ? `Colher assinatura e enviar o ${nomeDocInicial(r.tipo).toLowerCase()}` : `Com a obra: ${nomeDocInicial(r.tipo).toLowerCase()} assinado`;
+        texto =
+          (info.gerado
+            ? "Confira os dados, baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo."
+            : `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado.`) +
+          (semAso
+            ? " ASO demissional dispensado: menos de 3 meses de casa."
+            : " O ASO pode ser anexado quando sair da clínica; ele só é cobrado no fim.");
+        botoes.push(
+          <Link key="ed" href={`/rescisoes/${r.id}/editar`} className={btnSecundario}>
+            Editar solicitação
+          </Link>
+        );
         if (info.gerado)
           botoes.push(
             <button key="aviso" onClick={() => baixarAvisoPdf(r, empregador)} className={btnSecundario}>
@@ -259,11 +256,14 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {ultimoPedido.user_nome}: “{ultimoPedido.mensagem}”{"\n"}Anexe a nova versão do TRCT e envie de novo para conferência.
             </span>
           ) : papel === "rh" ? (
-            "Anexe o TRCT e envie para a obra conferir. O extrato do FGTS só é cobrado na última etapa."
+            "Anexe o TRCT e envie para a obra conferir. ASO e extrato do FGTS só são cobrados na última etapa."
           ) : (
             "Quando o TRCT estiver pronto, ele volta para você conferir."
           );
-        botoes = [botao("enviar_conferencia", r.etapa === "ajuste_rh" ? `Enviar versão ${versaoTrct} para conferência` : "Enviar para conferência da obra")];
+        botoes = [
+          r.etapa === "calculo_rh" ? botao("devolver", "Devolver com pendência", false) : null,
+          botao("enviar_conferencia", r.etapa === "ajuste_rh" ? `Enviar versão ${versaoTrct} para conferência` : "Enviar para conferência da obra"),
+        ];
         break;
       case "conferencia_obra":
         titulo = "Confira a rescisão";
@@ -281,10 +281,11 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         botoes = [botao("enviar_assinados", "Enviar documentos assinados")];
         break;
       case "finalizacao_rh":
-        titulo = temSeguro(r.tipo) ? "Anexar extrato do FGTS e seguro-desemprego" : "Anexar extrato do FGTS e concluir";
-        texto = temSeguro(r.tipo)
-          ? "Anexe o extrato do FGTS e as guias do seguro-desemprego e conclua."
-          : "Sem seguro-desemprego neste tipo. Anexe o extrato do FGTS e conclua.";
+        titulo = "Documentos finais e conclusão";
+        texto = `Confira se estão anexados ${[semAso ? null : "o ASO demissional", "o extrato do FGTS", temSeguro(r.tipo) ? "as guias do seguro-desemprego" : null]
+          .filter(Boolean)
+          .join(", ")
+          .replace(/, ([^,]*)$/, " e $1")} e conclua.`;
         botoes = [botao("concluir", "Concluir rescisão")];
         break;
       case "concluida":
@@ -437,7 +438,10 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                               ))}
                           </div>
                         )}
-                        {!vigentes.length && aplica && status === "fut" && t !== "anexo" && !opcional(t) && (
+                        {!vigentes.length && t === "aso" && !semAso && status === "fut" && !encerrada && (
+                          <div className="text-[12px] text-slate-400">Anexe quando sair da clínica · obrigatório só para concluir</div>
+                        )}
+                        {!vigentes.length && aplica && status === "fut" && t !== "anexo" && t !== "aso" && !opcional(t) && (
                           <div className="text-[12px] text-slate-400">Próxima etapa</div>
                         )}
                         {!vigentes.length && t === "aso" && semAso && (

@@ -56,7 +56,7 @@ export function DocQuadrados({
 export function LegendaDocs() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-500 dark:text-slate-400">
-      <span>AV Aviso · ASO · TR TRCT · PG Pagamento · AS Assinatura · EF Extrato FGTS · SD Seguro-desemprego</span>
+      <span>AV Aviso · TR TRCT · PG Pagamento · AS Assinatura · ASO · EF Extrato FGTS · SD Seguro-desemprego</span>
       {(["ok", "pendente", "futuro", "na"] as StatusDoc[]).map((s) => (
         <span key={s} className="inline-flex items-center gap-1.5">
           <span className={`inline-block w-3 h-3 rounded border ${ESTILO[s]}`} />

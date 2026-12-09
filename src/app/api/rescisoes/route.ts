@@ -4,12 +4,15 @@ import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
 import {
   HORAS_CAMPOS,
   TIPOS,
+  etapaInicial,
+  type Etapa,
   calcPrazoPagamento,
   type Horas,
   type ItemBD,
-  type RescisaoRow,
 } from "@/lib/rescisoes/regras";
-import { notificarEtapa, registrarEvento } from "@/lib/rescisoes/servidor";
+import { registrarEvento } from "@/lib/rescisoes/servidor";
+
+const EDITAVEL: Etapa[] = ["analise_rh", "pendencia_obra", "documentos_obra"];
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -107,23 +110,18 @@ export async function POST(req: NextRequest) {
       solicitante_id: s.userId,
       solicitante_nome: s.nome,
       solicitante_email: s.email,
+      etapa: etapaInicial(b.tipo!),
     })
     .select("*")
     .single();
   if (error || !nova) return NextResponse.json({ error: error?.message ?? "Erro ao salvar." }, { status: 500 });
 
+  // Sem e-mail na hora: a nova solicitação entra no resumo diário do RH.
   await registrarEvento(supabase, s, nova.id, "abriu a solicitação");
-  await notificarEtapa(
-    supabase,
-    nova as RescisaoRow,
-    "analise_rh",
-    "Nova solicitação de rescisão",
-    `${s.nome} abriu uma solicitação de rescisão. Analise e aprove ou devolva com pendência.`
-  );
   return NextResponse.json({ id: nova.id });
 }
 
-/** Edita a solicitação (enquanto está na análise ou com pendência). */
+/** Edita a solicitação (até a obra enviar o aviso assinado, ou com pendência). */
 export async function PUT(req: NextRequest) {
   const s = await getSessaoRescisao();
   if (!s) return NextResponse.json({ error: "Sem acesso." }, { status: 401 });
@@ -135,8 +133,8 @@ export async function PUT(req: NextRequest) {
   const supabase = await createClient();
   const { data: r } = await supabase.from("rescisoes").select("etapa").eq("id", b.id).maybeSingle();
   if (!r) return NextResponse.json({ error: "Rescisão não encontrada." }, { status: 404 });
-  if (!["analise_rh", "pendencia_obra"].includes(r.etapa))
-    return NextResponse.json({ error: "Depois que o RH aprova, a solicitação não pode mais ser editada." }, { status: 409 });
+  if (!EDITAVEL.includes(r.etapa))
+    return NextResponse.json({ error: "Depois que o aviso é enviado ao RH, a solicitação não pode mais ser editada." }, { status: 409 });
 
   const { horas, itens, devolucao } = limpar(b);
   const { error } = await supabase
