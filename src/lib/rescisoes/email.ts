@@ -72,6 +72,21 @@ ${msg}
   };
 }
 
+/** Aviso de solicitação excluída (sem link: a rescisão não existe mais). */
+export function emailExclusao(p: { funcionario: string; obra: string | null; quem: string; motivo?: string | null }) {
+  const msg = p.motivo
+    ? `<div style="margin:16px 0 0;padding:12px 14px;background:#f1f1ec;border-radius:8px;font-size:14px;white-space:pre-wrap;">${esc(p.motivo)}</div>`
+    : "";
+  return {
+    assunto: `Solicitação excluída · ${p.funcionario}`,
+    html: moldura(`
+<p style="margin:0 0 4px;font-size:13px;color:#6b6b66;">${esc(p.funcionario)}${p.obra ? " · " + esc(p.obra) : ""}</p>
+<h1 style="margin:0 0 12px;font-size:20px;font-weight:600;letter-spacing:-0.2px;">Solicitação de rescisão excluída</h1>
+<p style="margin:0;font-size:14px;line-height:1.55;color:#4a4a46;">${esc(p.quem)} excluiu esta solicitação. O funcionário não será mais desligado por ela.</p>
+${msg}`),
+  };
+}
+
 /** Resumo diário (8h) com o que está pendente para a pessoa. */
 export function emailResumoDiario(p: {
   nome: string;

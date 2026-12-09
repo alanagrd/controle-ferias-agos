@@ -14,6 +14,8 @@ import {
   alertaPrazo,
   docAplica,
   exigidosParaAvancar,
+  podeExcluir,
+  asoDispensado,
   fmtData,
   fmtDataHora,
   fmtHoras,
@@ -47,7 +49,6 @@ const LISTA: DocTipo[] = [
   "aso",
   "trct",
   "extrato_fgts",
-  "recibo_ferias",
   "comprovante_pagamento",
   "docs_assinados",
   "seguro_desemprego",
@@ -74,7 +75,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [modal, setModal] = useState<null | "devolver" | "pedir_alteracao" | "cancelar" | "reenviar">(null);
+  const [modal, setModal] = useState<null | "devolver" | "pedir_alteracao" | "cancelar" | "reenviar" | "excluir">(null);
   const [msg, setMsg] = useState("");
   const [categoria, setCategoria] = useState(ALTERACAO_CATEGORIAS[0]);
   const [comentario, setComentario] = useState("");
@@ -104,6 +105,25 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
     } finally {
+      setOcupado(null);
+    }
+  }
+
+  async function excluir() {
+    setErro(null);
+    setOcupado("excluir");
+    try {
+      const res = await fetch(`/api/rescisoes/${r.id}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ motivo: msg }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error ?? "Erro ao excluir.");
+      router.push("/rescisoes");
+      router.refresh();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : String(e));
       setOcupado(null);
     }
   }
@@ -153,7 +173,10 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
     return QUEM_ANEXA[t] === "obra";
   }
 
-  const exigidos = exigidosParaAvancar(r.etapa, r.tipo);
+  const semAso = asoDispensado(r.func_admissao, r.data_desligamento);
+  const exigidos = exigidosParaAvancar(r.etapa, r.tipo, semAso);
+  // Opcional nesta rescisão: não conta no "x de y" nem fica pendente.
+  const opcional = (t: DocTipo) => t === "extrato_fgts" || (t === "aso" && semAso);
   const faltam = exigidos.filter((t) => !temDoc(t));
   const ultimoPedido = eventos.find((e) => e.acao === "pediu alteração");
   const versaoTrct = ativos.find((d) => d.tipo === "trct")?.versao ?? 0;
@@ -203,12 +226,22 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         ];
         break;
       case "documentos_obra":
-        titulo = info.docInicial ? `Colher assinatura e enviar ${nomeDocInicial(r.tipo).toLowerCase()} e ASO` : "Enviar o ASO demissional";
-        texto = info.gerado
-          ? "Baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo junto com o ASO demissional."
-          : info.docInicial
-            ? `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado e o ASO demissional.`
-            : "Anexe abaixo o ASO demissional.";
+        if (semAso) {
+          titulo = info.docInicial ? `Colher assinatura e enviar ${nomeDocInicial(r.tipo).toLowerCase()}` : "Enviar ao RH";
+          texto =
+            (info.gerado
+              ? "Baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo. "
+              : info.docInicial
+                ? `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado. `
+                : "") + "ASO demissional dispensado: o funcionário tem menos de 3 meses de casa.";
+        } else {
+          titulo = info.docInicial ? `Colher assinatura e enviar ${nomeDocInicial(r.tipo).toLowerCase()} e ASO` : "Enviar o ASO demissional";
+          texto = info.gerado
+            ? "Baixe o documento gerado, colha a assinatura do funcionário e anexe abaixo junto com o ASO demissional."
+            : info.docInicial
+              ? `Anexe abaixo o ${nomeDocInicial(r.tipo).toLowerCase()} assinado e o ASO demissional.`
+              : "Anexe abaixo o ASO demissional.";
+        }
         if (info.gerado)
           botoes.push(
             <button key="aviso" onClick={() => baixarAvisoPdf(r, empregador)} className={btnSecundario}>
@@ -226,7 +259,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {ultimoPedido.user_nome}: “{ultimoPedido.mensagem}”{"\n"}Anexe a nova versão do TRCT e envie de novo para conferência.
             </span>
           ) : papel === "rh" ? (
-            "Anexe o TRCT e o extrato do FGTS (e o recibo de férias, se houver) e envie para a obra conferir."
+            "Anexe o TRCT (e o extrato do FGTS, se já tiver) e envie para a obra conferir."
           ) : (
             "Quando o TRCT estiver pronto, ele volta para você conferir."
           );
@@ -336,7 +369,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Documentos</h2>
               <span className="text-[12px] text-slate-500">
                 {LISTA.filter((t) => t in DOC_REGRAS && docAplica(t, r.tipo) && temDoc(t)).length} de{" "}
-                {LISTA.filter((t) => t in DOC_REGRAS && docAplica(t, r.tipo)).length} concluídos
+                {LISTA.filter((t) => t in DOC_REGRAS && docAplica(t, r.tipo) && (!opcional(t) || temDoc(t))).length} concluídos
               </span>
             </div>
             <ul>
@@ -345,12 +378,11 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 const versoes = docs.filter((d) => d.tipo === t);
                 const vigentes = versoes.filter((d) => d.ativo);
                 const antigas = versoes.filter((d) => !d.ativo);
-                if (t === "recibo_ferias" && !versoes.length && papel === "obra") return null;
                 if (t === "anexo" && !versoes.length && encerrada) return null;
                 const regra = t in DOC_REGRAS ? DOC_REGRAS[t as keyof typeof DOC_REGRAS] : null;
-                const pendente = !vigentes.length && regra && aplica && etapa.ordem >= regra.ordem && !encerrada;
+                const pendente = !vigentes.length && regra && aplica && !opcional(t) && etapa.ordem >= regra.ordem && !encerrada;
                 const nome = t === "aviso" ? (info.docInicial ?? "Aviso") : DOC_LABEL[t];
-                const status = !aplica ? "na" : vigentes.length ? "ok" : pendente ? "pe" : "fut";
+                const status = !aplica ? "na" : vigentes.length ? "ok" : t === "aso" && semAso ? "na" : pendente ? "pe" : "fut";
                 return (
                   <li key={t} className="px-5 py-3.5 border-b last:border-0 border-slate-100 dark:border-slate-800">
                     <div className="flex items-start gap-3">
@@ -403,18 +435,23 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                               ))}
                           </div>
                         )}
-                        {!vigentes.length && aplica && status === "fut" && t !== "anexo" && t !== "recibo_ferias" && (
+                        {!vigentes.length && aplica && status === "fut" && t !== "anexo" && !opcional(t) && (
                           <div className="text-[12px] text-slate-400">Próxima etapa</div>
                         )}
-                        {t === "recibo_ferias" && !versoes.length && <div className="text-[12px] text-slate-400">Opcional · anexado pelo RH junto com o TRCT</div>}
+                        {!vigentes.length && t === "aso" && semAso && (
+                          <div className="text-[12px] text-slate-400">
+                            Dispensado · admitido em {fmtData(r.func_admissao)}, menos de 3 meses antes do desligamento
+                          </div>
+                        )}
+                        {!vigentes.length && t === "extrato_fgts" && <div className="text-[12px] text-slate-400">Opcional · não trava o andamento</div>}
                         {t === "anexo" && !versoes.length && <div className="text-[12px] text-slate-400">Pedido de demissão, advertências, fotos, etc.</div>}
                       </div>
                       {podeAnexar(t) && (
                         <UploadBotao
                           ocupado={ocupado === `up:${t}`}
                           desabilitado={!!ocupado}
-                          rotulo={vigentes.length && !["anexo", "docs_assinados", "seguro_desemprego", "recibo_ferias"].includes(t) ? "Nova versão" : "Anexar"}
-                          multiplo={["anexo", "docs_assinados", "seguro_desemprego", "recibo_ferias"].includes(t)}
+                          rotulo={vigentes.length && !["anexo", "docs_assinados", "seguro_desemprego"].includes(t) ? "Nova versão" : "Anexar"}
+                          multiplo={["anexo", "docs_assinados", "seguro_desemprego"].includes(t)}
                           onFiles={(f) => anexar(t, f)}
                         />
                       )}
@@ -491,11 +528,18 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 </div>
               ))}
             </dl>
-            {papel === "rh" && acoes.includes("cancelar") && (
-              <button onClick={() => setModal("cancelar")} className="mt-4 text-[13px] text-slate-500 hover:text-[#9B2C2C]">
-                Cancelar rescisão
-              </button>
-            )}
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1">
+              {papel === "rh" && acoes.includes("cancelar") && (
+                <button onClick={() => setModal("cancelar")} className="text-[13px] text-slate-500 hover:text-[#9B2C2C]">
+                  Cancelar rescisão
+                </button>
+              )}
+              {podeExcluir(r.etapa, papel) && (
+                <button onClick={() => setModal("excluir")} className="text-[13px] text-slate-500 hover:text-[#9B2C2C]">
+                  Excluir solicitação
+                </button>
+              )}
+            </div>
           </section>
 
           <section className={`${card} p-5`}>
@@ -532,7 +576,14 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {modal === "pedir_alteracao" && "Pedir alteração ao RH"}
               {modal === "cancelar" && "Cancelar rescisão"}
               {modal === "reenviar" && "Reenviar ao RH"}
+              {modal === "excluir" && "Excluir solicitação"}
             </h3>
+            {modal === "excluir" && (
+              <p className="text-[13.5px] text-slate-600 dark:text-slate-300">
+                Use quando a obra desistiu da dispensa de <b>{r.func_nome}</b>. A solicitação, o histórico e os arquivos anexados
+                serão apagados de vez, sem como desfazer. {papel === "obra" ? "O RH recebe um aviso por e-mail." : "Quem solicitou recebe um aviso por e-mail."}
+              </p>
+            )}
             {modal === "pedir_alteracao" && (
               <div>
                 <span className={label}>O que precisa mudar</span>
@@ -551,7 +602,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
             )}
             <div>
               <label className={label} htmlFor="msg">
-                {modal === "reenviar" ? "Resposta para o RH (opcional)" : modal === "cancelar" ? "Motivo do cancelamento" : "Descreva"}
+                {modal === "reenviar" ? "Resposta para o RH (opcional)" : modal === "excluir" ? "Motivo (opcional)" : modal === "cancelar" ? "Motivo do cancelamento" : "Descreva"}
               </label>
               <textarea id="msg" autoFocus rows={4} className="input" value={msg} onChange={(e) => setMsg(e.target.value)} />
             </div>
@@ -561,11 +612,13 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 Voltar
               </button>
               <button
-                disabled={!!ocupado || (modal !== "reenviar" && !msg.trim())}
-                onClick={() => chamar(modal, { mensagem: msg, categoria: modal === "pedir_alteracao" ? categoria : undefined })}
-                className={btnPrimario}
+                disabled={!!ocupado || (modal !== "reenviar" && modal !== "excluir" && !msg.trim())}
+                onClick={() =>
+                  modal === "excluir" ? excluir() : chamar(modal, { mensagem: msg, categoria: modal === "pedir_alteracao" ? categoria : undefined })
+                }
+                className={modal === "excluir" ? "inline-flex items-center justify-center gap-2 rounded-lg bg-[#9B2C2C] hover:bg-[#7f2222] text-white px-4 py-2 text-sm font-medium transition disabled:opacity-50" : btnPrimario}
               >
-                {ocupado ? "Enviando…" : modal === "devolver" ? "Devolver para a obra" : modal === "pedir_alteracao" ? "Devolver para o RH" : modal === "cancelar" ? "Cancelar rescisão" : "Reenviar"}
+                {ocupado ? "Enviando…" : modal === "excluir" ? "Excluir de vez" : modal === "devolver" ? "Devolver para a obra" : modal === "pedir_alteracao" ? "Devolver para o RH" : modal === "cancelar" ? "Cancelar rescisão" : "Reenviar"}
               </button>
             </div>
           </div>

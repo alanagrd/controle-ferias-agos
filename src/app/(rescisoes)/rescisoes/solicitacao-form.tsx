@@ -8,6 +8,7 @@ import {
   DEVOLUCAO_ITENS,
   HORAS_CAMPOS,
   TIPOS,
+  asoDispensado,
   fmtData,
   temSeguro,
   tipoInfo,
@@ -137,9 +138,11 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
   const checklist = [
     info.docInicial ? `${info.docInicial}${info.gerado ? " (o sistema gera)" : ""}` : null,
     tipo === "justa_causa" ? "Advertências e suspensões (anexe aqui)" : null,
-    "ASO demissional",
+    func && data && asoDispensado(func.admissao, data)
+      ? "ASO demissional: dispensado (menos de 3 meses de casa)"
+      : "ASO demissional",
     "TRCT",
-    "Extrato do FGTS",
+    "Extrato do FGTS (opcional)",
     "Comprovante de pagamento",
     "Documentos assinados pelo funcionário",
     temSeguro(tipo) ? "Guias do seguro-desemprego" : null,
@@ -433,7 +436,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
                 {[
                   "O RH confere e aprova (ou devolve pedindo ajuste).",
                   "O sistema gera o aviso com os dados do funcionário para você baixar.",
-                  "Você colhe a assinatura e sobe o aviso assinado e o ASO.",
+                  "Você colhe a assinatura e sobe o aviso assinado e o ASO (quando exigido).",
                   "O RH faz a rescisão e você confere antes do pagamento.",
                 ].map((t, i) => (
                   <li key={i} className="flex gap-2.5 text-[13px] text-slate-600 dark:text-slate-300">

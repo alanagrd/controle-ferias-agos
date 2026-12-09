@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ETAPAS,
+  asoDispensado,
   TIPOS,
   alertaPrazo,
   fmtData,
@@ -20,6 +21,7 @@ export type LinhaPainel = Pick<
   | "func_codigo"
   | "func_obra"
   | "func_cargo"
+  | "func_admissao"
   | "tipo"
   | "etapa"
   | "data_desligamento"
@@ -191,7 +193,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <DocQuadrados tipo={r.tipo} etapa={r.etapa} tem={new Set(r.docs)} />
+                    <DocQuadrados tipo={r.tipo} etapa={r.etapa} tem={new Set(r.docs)} semAso={asoDispensado(r.func_admissao, r.data_desligamento)} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span

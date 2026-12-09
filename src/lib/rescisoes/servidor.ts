@@ -4,6 +4,7 @@ import {
   ETAPAS,
   calcPrazoConferencia,
   exigidosParaAvancar,
+  asoDispensado,
   DOC_LABEL,
   type DocTipo,
   type Etapa,
@@ -201,7 +202,11 @@ export async function executarAcao(
   if (!t.de.includes(resc.etapa))
     return { erro: "A rescisão não está mais nesta etapa. Recarregue a página.", status: 409 };
 
-  const exigidos = exigidosParaAvancar(resc.etapa, resc.tipo);
+  const exigidos = exigidosParaAvancar(
+    resc.etapa,
+    resc.tipo,
+    asoDispensado(resc.func_admissao, resc.data_desligamento)
+  );
   if (exigidos.length && acao !== "cancelar") {
     const { data: docs } = await supabase
       .from("rescisao_documentos")

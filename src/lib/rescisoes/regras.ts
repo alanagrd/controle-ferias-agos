@@ -120,6 +120,13 @@ export const ETAPAS: Record<
   cancelada: { label: "Cancelada", quem: null, ordem: 0 },
 };
 
+/** Excluir a solicitação (ex.: a obra desistiu da dispensa). A obra só até
+ *  entregar os documentos; depois disso o RH já calculou e só ele exclui. */
+export function podeExcluir(etapa: Etapa, papel: "rh" | "obra"): boolean {
+  if (papel === "rh") return etapa !== "concluida";
+  return etapa === "analise_rh" || etapa === "pendencia_obra" || etapa === "documentos_obra";
+}
+
 /** Barra de etapas do detalhe. */
 export function passos(tipo: string) {
   return [
@@ -183,27 +190,46 @@ export function docAplica(doc: DocTipo, tipo: string): boolean {
   return true;
 }
 
+/** ASO demissional dispensado: funcionário com menos de 3 meses de casa
+ *  na data do desligamento. Ainda pode ser anexado, só não é obrigatório. */
+export function asoDispensado(admissao: string | null | undefined, desligamento: string | null | undefined): boolean {
+  if (!admissao || !desligamento) return false;
+  const limite = parseData(admissao);
+  limite.setMonth(limite.getMonth() + 3);
+  return parseData(desligamento) < limite;
+}
+
+/** Documentos opcionais: nunca ficam "pendentes" nem travam o andamento. */
+const DOCS_OPCIONAIS = new Set<DocTipo>(["extrato_fgts"]);
+
 export function statusDoc(
   doc: (typeof DOCS_QUADRADOS)[number],
   tipo: string,
   etapa: Etapa,
-  temArquivo: boolean
+  temArquivo: boolean,
+  semAso = false
 ): StatusDoc {
   if (!docAplica(doc, tipo)) return "na";
   if (temArquivo) return "ok";
+  if (doc === "aso" && semAso) return "na";
+  if (DOCS_OPCIONAIS.has(doc)) return "futuro";
   if (etapa === "concluida") return "ok";
   if (etapa === "cancelada") return "futuro";
   return ETAPAS[etapa].ordem >= DOC_REGRAS[doc].ordem ? "pendente" : "futuro";
 }
 
 /** Documentos que precisam existir para sair de cada etapa. */
-export function exigidosParaAvancar(etapa: Etapa, tipo: string): DocTipo[] {
+export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false): DocTipo[] {
   switch (etapa) {
-    case "documentos_obra":
-      return docAplica("aviso", tipo) ? ["aviso", "aso"] : ["aso"];
+    case "documentos_obra": {
+      const l: DocTipo[] = [];
+      if (docAplica("aviso", tipo)) l.push("aviso");
+      if (!semAso) l.push("aso");
+      return l;
+    }
     case "calculo_rh":
     case "ajuste_rh":
-      return ["trct", "extrato_fgts"];
+      return ["trct"];
     case "pagamento":
       return ["comprovante_pagamento"];
     case "assinatura_final":

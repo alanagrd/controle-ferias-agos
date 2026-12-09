@@ -11,7 +11,7 @@ export default async function RescisoesPage() {
     supabase
       .from("rescisoes")
       .select(
-        "id, func_nome, func_codigo, func_obra, func_cargo, tipo, etapa, data_desligamento, prazo_pagamento, prazo_conferencia, solicitante_nome, criado_em, concluida_em, atualizado_em"
+        "id, func_nome, func_codigo, func_obra, func_cargo, func_admissao, tipo, etapa, data_desligamento, prazo_pagamento, prazo_conferencia, solicitante_nome, criado_em, concluida_em, atualizado_em"
       )
       .order("criado_em", { ascending: false })
       .limit(1000),
