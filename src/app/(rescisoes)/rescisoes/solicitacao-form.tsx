@@ -97,7 +97,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
   async function enviar() {
     setErro(null);
     if (!func) return setErro("Escolha o funcionário.");
-    if (!data) return setErro("Informe o último dia de trabalho.");
+    if (!data) return setErro("Informe a data da dispensa.");
     setSalvando(true);
     try {
       const res = await fetch("/api/rescisoes", {
@@ -267,7 +267,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
               </div>
               <div>
                 <label className={label} htmlFor="data">
-                  Último dia de trabalho
+                  Data da dispensa
                 </label>
                 <input id="data" type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} />
               </div>

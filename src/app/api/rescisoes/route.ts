@@ -55,7 +55,7 @@ function limpar(b: Corpo) {
 function validar(b: Corpo): string | null {
   if (!TIPOS.some((t) => t.id === b.tipo)) return "Escolha o tipo de desligamento.";
   if (!["indenizado", "trabalhado", "nao_se_aplica"].includes(b.avisoPrevio ?? "")) return "Escolha o aviso prévio.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.dataDesligamento ?? "")) return "Informe o último dia de trabalho.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.dataDesligamento ?? "")) return "Informe a data da dispensa.";
   return null;
 }
 

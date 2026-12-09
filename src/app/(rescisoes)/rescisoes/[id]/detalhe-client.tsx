@@ -515,7 +515,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {[
                 ["Tipo", info.label],
                 ["Aviso prévio", AVISO_LABEL[r.aviso_previo]],
-                ["Último dia de trabalho", fmtData(r.data_desligamento)],
+                ["Data da dispensa", fmtData(r.data_desligamento)],
                 ["Prazo de pagamento", fmtData(r.prazo_pagamento)],
                 ["Motivo", r.motivo ?? "—"],
                 ["Cliente", r.func_cliente ?? "—"],
