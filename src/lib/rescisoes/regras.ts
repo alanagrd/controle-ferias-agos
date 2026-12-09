@@ -69,7 +69,7 @@ export const TIPOS: {
     id: "obra_certa",
     label: "Obra certa",
     sub: "Fim da obra ou da etapa contratada",
-    docInicial: "Comunicado de término assinado",
+    docInicial: "Comunicado de dispensa assinado",
     gerado: true,
   },
   {

@@ -17,7 +17,7 @@ function hojeExtenso(): string {
   return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-/** Gera o aviso (sem justa causa) ou o comunicado de término (obra certa)
+/** Gera o aviso prévio (prazo indeterminado) ou o comunicado de dispensa (obra certa)
  *  com os dados do cadastro e baixa o PDF. */
 export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -44,20 +44,22 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   const titulo = obraCerta
-    ? "COMUNICADO DE TÉRMINO DE CONTRATO POR OBRA CERTA"
+    ? "COMUNICADO DE DISPENSA DO EMPREGADO"
     : "AVISO PRÉVIO DO EMPREGADOR PARA DISPENSA DO EMPREGADO";
   doc.text(titulo, 105, y, { align: "center" });
   y += 14;
 
   doc.setFontSize(10.5);
-  const dados: [string, string][] = [
-    ["Funcionário", r.func_nome.toUpperCase()],
-    ["Matrícula", r.func_codigo ?? "—"],
-    ["Função", (r.func_cargo ?? "—").toUpperCase()],
-    ["Admissão", fmtData(r.func_admissao)],
-    ["Obra", (r.func_obra ?? "—").toUpperCase()],
-  ];
-  if (!obraCerta) dados.push(["Aviso prévio", AVISO_LABEL[r.aviso_previo]]);
+  const dados: [string, string][] = obraCerta
+    ? [["Funcionário", r.func_nome.toUpperCase()]]
+    : [
+        ["Funcionário", r.func_nome.toUpperCase()],
+        ["Matrícula", r.func_codigo ?? "—"],
+        ["Função", (r.func_cargo ?? "—").toUpperCase()],
+        ["Admissão", fmtData(r.func_admissao)],
+        ["Obra", (r.func_obra ?? "—").toUpperCase()],
+        ["Aviso prévio", AVISO_LABEL[r.aviso_previo]],
+      ];
   for (const [k, v] of dados) {
     doc.setFont("helvetica", "bold");
     doc.text(`${k}:`, M, y);
@@ -72,9 +74,9 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   const data = fmtData(r.data_desligamento);
   const paragrafos = obraCerta
     ? [
-        `Comunicamos que, em razão da conclusão da obra/etapa para a qual V.Sa. foi contratado(a), seu contrato de trabalho por obra certa será encerrado em ${data}.`,
-        "Solicitamos seu comparecimento, de posse da Carteira de Trabalho e Previdência Social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, para que vossa senhoria receba suas verbas rescisórias.",
-        "Atenciosamente.",
+        "Pelo presente, informamos a V.Sa. a dispensa dos seus serviços e consequentemente rescisão do seu contrato de trabalho a partir desta data de conformidade com o prazo de vigência expresso no item 1 do contrato firmado.",
+        "Solicitamos seu comparecimento, de posse da carteira de trabalho e previdência social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, no prazo de 10 dias a contar dessa data.",
+        "Para tanto, pedimos a ciência opondo vossa assinatura abaixo.",
       ]
     : [
         `Por não mais convir a esta empresa mantê-lo em nosso quadro de empregados, vimos comunicar-lhe que decidimos rescindir seu contrato de trabalho, a partir de: ${data}.`,
@@ -88,7 +90,12 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   }
 
   y += 4;
-  doc.text(`${emp.cidade ? emp.cidade + ", " : ""}${hojeExtenso()}.`, M + W, y, { align: "right" });
+  if (obraCerta) {
+    // No modelo de obra certa a data é a do desligamento ("a partir desta data").
+    doc.text(`${emp.cidade ? emp.cidade + ", " : ""}${data}`, M, y);
+  } else {
+    doc.text(`${emp.cidade ? emp.cidade + ", " : ""}${hojeExtenso()}.`, M + W, y, { align: "right" });
+  }
   y += 28;
 
   const assinatura = (x: number, w: number, rotulo: string, sub?: string) => {
