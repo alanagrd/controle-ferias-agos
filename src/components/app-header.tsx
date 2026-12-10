@@ -1,3 +1,4 @@
+import Link from "next/link";
 import LogoutButton from "@/app/(app)/logout-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ModuleTabs, ModuleSubNav } from "@/components/module-nav";
@@ -28,6 +29,12 @@ export function AppHeader({
             {email}
           </span>
           <ThemeToggle />
+          <Link
+            href="/conta/senha"
+            className="text-[13px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
+          >
+            Trocar senha
+          </Link>
           <LogoutButton />
         </div>
       </div>

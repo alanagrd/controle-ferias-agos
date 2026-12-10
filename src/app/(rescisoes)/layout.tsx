@@ -10,6 +10,7 @@ export default async function RescisoesLayout({
 }) {
   const s = await getSessaoRescisao();
   if (!s) redirect("/login");
+  if (s.trocarSenha) redirect("/conta/senha");
 
   return (
     <div className="min-h-screen bg-agos-gray-light dark:bg-slate-950 transition-colors">

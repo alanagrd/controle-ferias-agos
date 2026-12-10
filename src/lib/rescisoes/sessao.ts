@@ -8,6 +8,8 @@ export type SessaoRescisao = {
   email: string;
   nome: string;
   papel: Papel;
+  /** Obra com senha provisória: precisa criar a própria antes de usar. */
+  trocarSenha: boolean;
 };
 
 /** Quem está logado no módulo de Rescisões: RH (admin) ou usuário de obra.
@@ -32,17 +34,24 @@ export const getSessaoRescisao = cache(
         email,
         nome: nomeDoEmail(email, user.user_metadata?.nome),
         papel: "rh",
+        trocarSenha: false,
       };
     }
 
     const { data: obra } = await supabase
       .from("rescisao_usuarios")
-      .select("nome, email")
+      .select("nome, email, senha_temporaria")
       .eq("id", user.id)
       .eq("ativo", true)
       .maybeSingle();
     if (obra) {
-      return { userId: user.id, email, nome: obra.nome, papel: "obra" };
+      return {
+        userId: user.id,
+        email,
+        nome: obra.nome,
+        papel: "obra",
+        trocarSenha: obra.senha_temporaria === true,
+      };
     }
     return null;
   }

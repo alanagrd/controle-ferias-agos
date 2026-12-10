@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { error: e2 } = await supabase
     .from("rescisao_usuarios")
-    .insert({ id: criado.user.id, nome, email });
+    .insert({ id: criado.user.id, nome, email, senha_temporaria: true });
   if (e2) {
     await admin.auth.admin.deleteUser(criado.user.id);
     return NextResponse.json({ error: e2.message }, { status: 500 });
@@ -81,6 +81,8 @@ export async function PATCH(req: NextRequest) {
     const senha = senhaProvisoria();
     const { error } = await admin.auth.admin.updateUserById(b.id, { password: senha });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // Senha provisória de novo: a pessoa cria a própria no próximo acesso.
+    await supabase.from("rescisao_usuarios").update({ senha_temporaria: true }).eq("id", b.id);
     return NextResponse.json({ ok: true, senha });
   }
   return NextResponse.json({ ok: true });
