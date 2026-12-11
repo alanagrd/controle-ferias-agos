@@ -84,7 +84,7 @@ export const TIPOS: {
     label: "Justa causa",
     sub: "Exige advertências anexas",
     docInicial: "Comunicado de justa causa assinado",
-    gerado: false,
+    gerado: true,
   },
 ];
 

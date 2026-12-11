@@ -98,6 +98,8 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
     setErro(null);
     if (!func) return setErro("Escolha o funcionário.");
     if (!data) return setErro("Informe a data da dispensa.");
+    if (tipo === "justa_causa" && !motivo.trim())
+      return setErro("Na justa causa, descreva o motivo: ele vai impresso no comunicado.");
     setSalvando(true);
     try {
       const res = await fetch("/api/rescisoes", {
@@ -275,9 +277,20 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
 
             <div>
               <label className={label} htmlFor="motivo">
-                Motivo
+                Motivo{tipo === "justa_causa" ? " (obrigatório, vai impresso no comunicado)" : ""}
               </label>
-              <textarea id="motivo" rows={2} className="input" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: fim da etapa de estrutura" />
+              <textarea
+                id="motivo"
+                rows={tipo === "justa_causa" ? 3 : 2}
+                className="input"
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                placeholder={
+                  tipo === "justa_causa"
+                    ? "Ex.: faltas reiteradas sem justificativa (desídia), após advertências em 05/11 e 19/11 e suspensão em 02/12"
+                    : "Ex.: fim da etapa de estrutura"
+                }
+              />
             </div>
 
             {!editar && (

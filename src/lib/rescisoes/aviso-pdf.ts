@@ -17,8 +17,30 @@ function hojeExtenso(): string {
   return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-/** Gera o aviso prévio (prazo indeterminado) ou o comunicado de dispensa (obra certa)
- *  com os dados do cadastro e baixa o PDF. */
+type Modelo = "indenizado" | "trabalhado" | "obra_certa" | "justa_causa";
+
+function modeloDe(r: RescisaoRow): Modelo {
+  if (r.tipo === "obra_certa") return "obra_certa";
+  if (r.tipo === "justa_causa") return "justa_causa";
+  return r.aviso_previo === "trabalhado" ? "trabalhado" : "indenizado";
+}
+
+const TITULOS: Record<Modelo, string> = {
+  indenizado: "AVISO PRÉVIO DO EMPREGADOR PARA DISPENSA DO EMPREGADO",
+  trabalhado: "AVISO PRÉVIO TRABALHADO AO EMPREGADO",
+  obra_certa: "COMUNICADO DE DISPENSA DO EMPREGADO",
+  justa_causa: "COMUNICADO DE DISPENSA POR JUSTA CAUSA",
+};
+
+/** Nome curto do documento gerado, para o botão de baixar. */
+export function nomeDocGerado(r: RescisaoRow): string {
+  const m = modeloDe(r);
+  return m === "obra_certa" || m === "justa_causa" ? "comunicado" : "aviso";
+}
+
+/** Gera o documento inicial da dispensa com os dados do cadastro e baixa o PDF:
+ *  aviso prévio indenizado ou trabalhado (prazo indeterminado), comunicado de
+ *  dispensa (obra certa) ou comunicado de justa causa. */
 export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const M = 22;
@@ -40,13 +62,11 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   doc.line(M, y + 2, M + W, y + 2);
   y += 16;
 
-  const obraCerta = r.tipo === "obra_certa";
+  const modelo = modeloDe(r);
+  const obraCerta = modelo === "obra_certa";
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  const titulo = obraCerta
-    ? "COMUNICADO DE DISPENSA DO EMPREGADO"
-    : "AVISO PRÉVIO DO EMPREGADOR PARA DISPENSA DO EMPREGADO";
-  doc.text(titulo, 105, y, { align: "center" });
+  doc.text(TITULOS[modelo], 105, y, { align: "center" });
   y += 14;
 
   doc.setFontSize(10.5);
@@ -58,7 +78,7 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
         ["Função", (r.func_cargo ?? "—").toUpperCase()],
         ["Admissão", fmtData(r.func_admissao)],
         ["Obra", (r.func_obra ?? "—").toUpperCase()],
-        ["Aviso prévio", AVISO_LABEL[r.aviso_previo]],
+        ...(modelo === "justa_causa" ? [] : [["Aviso prévio", AVISO_LABEL[r.aviso_previo]] as [string, string]]),
       ];
   for (const [k, v] of dados) {
     doc.setFont("helvetica", "bold");
@@ -72,22 +92,42 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   const data = fmtData(r.data_desligamento);
-  const paragrafos = obraCerta
-    ? [
-        "Pelo presente, informamos a V.Sa. a dispensa dos seus serviços e consequentemente rescisão do seu contrato de trabalho a partir desta data de conformidade com o prazo de vigência expresso no item 1 do contrato firmado.",
-        "Solicitamos seu comparecimento, de posse da carteira de trabalho e previdência social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, no prazo de 10 dias a contar dessa data.",
-        "Para tanto, pedimos a ciência opondo vossa assinatura abaixo.",
-      ]
-    : [
-        `Por não mais convir a esta empresa mantê-lo em nosso quadro de empregados, vimos comunicar-lhe que decidimos rescindir seu contrato de trabalho, a partir de: ${data}.`,
-        "Solicitamos seu comparecimento, de posse da Carteira de Trabalho e Previdência Social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, para que vossa senhoria receba suas verbas rescisórias.",
-        "Atenciosamente.",
-      ];
+  const CAIXA = "( )  "; // marcação para o funcionário escolher à mão
+  const paragrafos: { t: string; negrito?: boolean; recuo?: number; junto?: boolean }[] = {
+    obra_certa: [
+      { t: "Pelo presente, informamos a V.Sa. a dispensa dos seus serviços e consequentemente rescisão do seu contrato de trabalho a partir desta data de conformidade com o prazo de vigência expresso no item 1 do contrato firmado." },
+      { t: "Solicitamos seu comparecimento, de posse da carteira de trabalho e previdência social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, no prazo de 10 dias a contar dessa data." },
+      { t: "Para tanto, pedimos a ciência opondo vossa assinatura abaixo." },
+    ],
+    indenizado: [
+      { t: `Por não mais convir a esta empresa mantê-lo em nosso quadro de empregados, vimos comunicar-lhe que decidimos rescindir seu contrato de trabalho, a partir de: ${data}.` },
+      { t: "Solicitamos seu comparecimento, de posse da Carteira de Trabalho e Previdência Social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas, para que vossa senhoria receba suas verbas rescisórias." },
+      { t: "Atenciosamente." },
+    ],
+    trabalhado: [
+      { t: "Por não mais convir a esta empresa mantê-lo em nosso quadro de empregados, vimos avisá-lo nesta data, nos termos e para os efeitos do disposto no artigo 487, item II, Cap. VI, Título IV do Decreto-Lei nº 5.452 de 01/05/1943 (CLT)." },
+      { t: "O aviso prévio de 30 dias será trabalhado e contado a partir do primeiro dia subsequente à entrega deste." },
+      { t: "Opção quando aviso trabalhado (art. 488 da CLT):", negrito: true, junto: true },
+      { t: `${CAIXA}Declaro-me ciente, optando pela redução de 2 (duas) horas diárias.`, recuo: 4, junto: true },
+      { t: `${CAIXA}Declaro-me ciente, optando pela ausência no trabalho de 7 (sete) dias corridos.`, recuo: 4 },
+      { t: "Pedimos a devolução da presente com seu \"Ciente\"." },
+    ],
+    justa_causa: [
+      { t: `Comunicamos que, a partir de ${data}, fica rescindido o seu contrato de trabalho por justa causa, com fundamento no artigo 482 da Consolidação das Leis do Trabalho (CLT), pelo motivo descrito abaixo:` },
+      { t: (r.motivo ?? "").trim() || "________________________________________________________________________________", negrito: true, recuo: 4 },
+      { t: "A decisão considera os fatos acima e o histórico funcional do empregado, incluindo as advertências e suspensões aplicadas anteriormente." },
+      { t: "Solicitamos seu comparecimento, de posse da Carteira de Trabalho e Previdência Social (CTPS), no departamento pessoal, para dar cumprimento às formalidades legais exigidas e receber as verbas rescisórias devidas." },
+      { t: "Caso o empregado se recuse a assinar, este comunicado será lido na presença de duas testemunhas, que assinarão abaixo." },
+    ],
+  }[modelo];
   for (const p of paragrafos) {
-    const linhas = doc.splitTextToSize(p, W);
-    doc.text(linhas, M, y, { lineHeightFactor: 1.5 });
-    y += linhas.length * 6.2 + 5;
+    const x = M + (p.recuo ?? 0);
+    doc.setFont("helvetica", p.negrito ? "bold" : "normal");
+    const linhas = doc.splitTextToSize(p.t, W - (p.recuo ?? 0));
+    doc.text(linhas, x, y, { lineHeightFactor: 1.5 });
+    y += linhas.length * 6.2 + (p.junto ? 1.5 : 5);
   }
+  doc.setFont("helvetica", "normal");
 
   y += 4;
   if (obraCerta) {
@@ -116,6 +156,7 @@ export function baixarAvisoPdf(r: RescisaoRow, emp: Empregador) {
   assinatura(M, 75, "Testemunha 1 (se houver recusa)");
   assinatura(M + W - 75, 75, "Testemunha 2 (se houver recusa)");
 
-  const nome = `${obraCerta ? "Comunicado" : "Aviso"}_${r.func_nome.replace(/\s+/g, "_")}_${isoData(new Date())}.pdf`;
+  const prefixo = nomeDocGerado(r) === "comunicado" ? "Comunicado" : "Aviso";
+  const nome = `${prefixo}_${r.func_nome.replace(/\s+/g, "_")}_${isoData(new Date())}.pdf`;
   doc.save(nome);
 }

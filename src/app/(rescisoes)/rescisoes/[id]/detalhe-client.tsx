@@ -30,7 +30,7 @@ import {
   type RescisaoRow,
 } from "@/lib/rescisoes/regras";
 import { enviarArquivo } from "@/lib/rescisoes/upload-client";
-import { baixarAvisoPdf, type Empregador } from "@/lib/rescisoes/aviso-pdf";
+import { baixarAvisoPdf, nomeDocGerado, type Empregador } from "@/lib/rescisoes/aviso-pdf";
 import { btnPrimario, btnSecundario, card, label, pill } from "../ui";
 
 type Props = {
@@ -242,7 +242,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         if (info.gerado)
           botoes.push(
             <button key="aviso" onClick={() => baixarAvisoPdf(r, empregador)} className={btnSecundario}>
-              Baixar {info.id === "obra_certa" ? "comunicado" : "aviso"} (PDF)
+              Baixar {nomeDocGerado(r)} (PDF)
             </button>
           );
         botoes.push(botao("enviar_documentos", "Enviar ao RH"));
