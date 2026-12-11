@@ -262,7 +262,11 @@ export default function AsoFuncionariosClient({
       20
     );
 
-    const rows = sorted.map((r) => [
+    // Relatório em PDF sempre em ordem alfabética por nome (pt-BR, com acentos).
+    const ordenadas = [...sorted].sort((a, b) =>
+      a.f.nome.localeCompare(b.f.nome, "pt-BR")
+    );
+    const rows = ordenadas.map((r) => [
       r.f.nome,
       r.f.cargo || "-",
       r.f.cliente_razao_social || "-",

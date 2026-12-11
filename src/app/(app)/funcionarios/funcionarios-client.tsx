@@ -273,7 +273,11 @@ export default function FuncionariosClient({
       20
     );
 
-    const rows = filtered.map((r) => [
+    // Relatório em PDF sempre em ordem alfabética por nome (pt-BR, com acentos).
+    const ordenadas = [...filtered].sort((a, b) =>
+      a.f.nome.localeCompare(b.f.nome, "pt-BR")
+    );
+    const rows = ordenadas.map((r) => [
       r.f.nome,
       r.f.cliente_razao_social || "-",
       r.f.obra || "-",

@@ -90,6 +90,11 @@ export async function exportarVencimentosExcel(
   wb.creator = "Controle Fácil AGOS";
   wb.created = meta.geradoEm;
 
+  // Ordena por nome (ordem alfabética), pt-BR para tratar acentos.
+  const ordenadas = [...rows].sort((a, b) =>
+    a.nome.localeCompare(b.nome, "pt-BR")
+  );
+
   const NCOLS = 8;
   const ultimaColLetra = "H";
 
@@ -148,7 +153,7 @@ export async function exportarVencimentosExcel(
   hr.height = 18;
 
   // Dados (a partir da linha 5)
-  rows.forEach((r, idx) => {
+  ordenadas.forEach((r, idx) => {
     const rowIdx = 5 + idx;
     const row = ws.getRow(rowIdx);
     const vencido = r.statusLabel.toLowerCase() === "vencido" || r.dias < 0;
@@ -295,6 +300,11 @@ export async function exportarVencimentosPdf(
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
 
+  // Ordena por nome (ordem alfabética), pt-BR para tratar acentos.
+  const ordenadas = [...rows].sort((a, b) =>
+    a.nome.localeCompare(b.nome, "pt-BR")
+  );
+
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
 
@@ -343,7 +353,7 @@ export async function exportarVencimentosPdf(
         "Situação",
       ],
     ],
-    body: rows.map((row) => [
+    body: ordenadas.map((row) => [
       row.nome,
       row.cliente,
       row.obra || "-",
@@ -364,7 +374,7 @@ export async function exportarVencimentosPdf(
     didParseCell: (data) => {
       // colore a célula "Dias" por urgência
       if (data.section === "body" && data.column.index === 4) {
-        const row = rows[data.row.index];
+        const row = ordenadas[data.row.index];
         if (!row) return;
         const vencido =
           row.statusLabel.toLowerCase() === "vencido" || row.dias < 0;
