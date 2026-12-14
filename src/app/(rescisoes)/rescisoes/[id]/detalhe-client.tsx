@@ -267,7 +267,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         break;
       case "conferencia_obra":
         titulo = "Confira a rescisão";
-        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}.`;
+        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}. O pagamento vence em ${fmtData(r.prazo_pagamento)} (10 dias da dispensa).`;
         botoes = [botao("pedir_alteracao", "Pedir alteração", false), botao("aprovar_conferencia", "Aprovar rescisão")];
         break;
       case "pagamento":

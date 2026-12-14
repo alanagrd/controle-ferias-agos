@@ -150,6 +150,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
             <tr className="text-left text-[12px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <th className="px-4 py-3 font-medium">Funcionário</th>
               <th className="px-4 py-3 font-medium">Tipo</th>
+              <th className="px-4 py-3 font-medium">Dispensa</th>
               <th className="px-4 py-3 font-medium">Etapa</th>
               <th className="px-4 py-3 font-medium">Com quem</th>
               <th className="px-4 py-3 font-medium">Documentos</th>
@@ -159,7 +160,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
           <tbody>
             {visiveis.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-12 text-center text-slate-400">
+                <td colSpan={7} className="px-4 py-12 text-center text-slate-400">
                   {linhas.length === 0 ? "Nenhuma rescisão ainda. Clique em Nova rescisão para abrir a primeira." : "Nada encontrado com esses filtros."}
                 </td>
               </tr>
@@ -182,6 +183,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">{tipoInfo(r.tipo).label}</td>
+                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">{fmtData(r.data_desligamento)}</td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{ETAPAS[r.etapa].label}</td>
                   <td className="px-4 py-3">
                     {quem ? (

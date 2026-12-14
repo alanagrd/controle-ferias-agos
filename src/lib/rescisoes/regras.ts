@@ -308,17 +308,31 @@ export function calcPrazoPagamento(dataDesligamento: string): string {
   return isoData(d);
 }
 
-/** Prazo de conferência da obra: 2 dias úteis (seg–sex), fim do dia. */
-export function calcPrazoConferencia(agora = new Date()): Date {
-  const d = new Date(agora);
+/** Data de hoje no fuso de Brasília (o servidor roda em UTC). */
+function hojeBrasilia(agora = new Date()): Date {
+  const [y, m, d] = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Prazo de conferência da obra: 2 dias úteis (seg–sex), até o fim do dia.
+ *  Nunca passa do prazo de pagamento: fica no máximo na véspera do D+10, para
+ *  sobrar tempo de pagar; se a véspera já passou, vence hoje. */
+export function calcPrazoConferencia(prazoPagamento: string | null, agora = new Date()): Date {
+  const hoje = hojeBrasilia(agora);
+  const d = new Date(hoje);
   let uteis = 0;
   while (uteis < 2) {
     d.setDate(d.getDate() + 1);
     const dia = d.getDay();
     if (dia !== 0 && dia !== 6) uteis++;
   }
-  d.setHours(23, 59, 0, 0);
-  return d;
+  if (prazoPagamento) {
+    const vespera = parseData(prazoPagamento);
+    vespera.setDate(vespera.getDate() - 1);
+    const limite = vespera < hoje ? hoje : vespera;
+    if (limite < d) d.setTime(limite.getTime());
+  }
+  return new Date(`${isoData(d)}T23:59:00-03:00`);
 }
 
 /** Diferença em dias corridos entre hoje e a data (negativo = vencido). */
@@ -401,7 +415,9 @@ export function alertaPrazo(r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "
     const dias = diasAte(r.prazo_conferencia.slice(0, 10));
     const txt =
       dias < 0 ? "Conferência atrasada" : dias === 0 ? "Conferir hoje" : dias === 1 ? "Conferir até amanhã" : `Conferir até ${fmtData(r.prazo_conferencia)}`;
-    return { texto: txt, nivel: dias <= 1 ? "risco" : "atencao" };
+    const pg = r.prazo_pagamento ? diasAte(r.prazo_pagamento) : null;
+    const extra = pg === null || pg > 1 ? "" : pg < 0 ? " · pagamento vencido" : pg === 0 ? " · pagamento vence hoje" : " · pagamento vence amanhã";
+    return { texto: txt + extra, nivel: dias <= 1 || (pg !== null && pg <= 1) ? "risco" : "atencao" };
   }
   const pagou = ["assinatura_final", "finalizacao_rh"].includes(r.etapa);
   if (r.prazo_pagamento && !pagou) {
