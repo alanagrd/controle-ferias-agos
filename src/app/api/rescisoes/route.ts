@@ -2,13 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
 import {
-  HORAS_CAMPOS,
   TIPOS,
   etapaInicial,
   type Etapa,
   calcPrazoPagamento,
-  type Horas,
-  type ItemBD,
+  limparLancamentos,
 } from "@/lib/rescisoes/regras";
 import { registrarEvento } from "@/lib/rescisoes/servidor";
 
@@ -30,29 +28,8 @@ type Corpo = {
   observacoes?: string;
 };
 
-/** "1.234,56" ou "89.90" → número. */
-function numeroBr(v: unknown): number {
-  const t = String(v ?? "").trim();
-  const n = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
-  return Number(n) || 0;
-}
-
 function limpar(b: Corpo) {
-  const horas: Horas = {};
-  for (const c of HORAS_CAMPOS) {
-    const n = Number(String(b.horas?.[c.key] ?? "").replace(",", "."));
-    if (Number.isFinite(n) && n > 0) horas[c.key] = Math.round(n * 100) / 100;
-  }
-  const itens: ItemBD[] = (b.itens ?? [])
-    .map((i) => ({
-      tipo: (i.tipo === "beneficio" ? "beneficio" : "desconto") as ItemBD["tipo"],
-      descricao: String(i.descricao ?? "").trim(),
-      valor: Math.round(numeroBr(i.valor) * 100) / 100 || 0,
-    }))
-    .filter((i) => i.descricao || i.valor);
-  const devolucao: Record<string, boolean> = {};
-  for (const [k, v] of Object.entries(b.devolucao ?? {})) devolucao[k] = !!v;
-  return { horas, itens, devolucao };
+  return limparLancamentos(b);
 }
 
 function validar(b: Corpo): string | null {

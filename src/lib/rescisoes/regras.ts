@@ -270,6 +270,37 @@ export const DEVOLUCAO_ITENS = [
   { key: "uniforme", label: "Uniforme" },
 ] as const;
 
+/** "1.234,56" ou "89.90" → número. */
+export function numeroBr(v: unknown): number {
+  const t = String(v ?? "").trim();
+  const n = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  return Number(n) || 0;
+}
+
+/** Normaliza horas, benefícios/descontos e devolução vindos do formulário. */
+export function limparLancamentos(b: {
+  horas?: Record<string, unknown>;
+  itens?: { tipo?: string; descricao?: string; valor?: unknown }[];
+  devolucao?: Record<string, unknown>;
+}): { horas: Horas; itens: ItemBD[]; devolucao: Record<string, boolean> } {
+  const horas: Horas = {};
+  for (const c of HORAS_CAMPOS) {
+    const n = Number(String(b.horas?.[c.key] ?? "").replace(",", "."));
+    if (Number.isFinite(n) && n > 0) horas[c.key] = Math.round(n * 100) / 100;
+  }
+  const itens: ItemBD[] = (Array.isArray(b.itens) ? b.itens : [])
+    .slice(0, 50)
+    .map((i) => ({
+      tipo: (i.tipo === "beneficio" ? "beneficio" : "desconto") as ItemBD["tipo"],
+      descricao: String(i.descricao ?? "").trim().slice(0, 200),
+      valor: Math.round(numeroBr(i.valor) * 100) / 100 || 0,
+    }))
+    .filter((i) => i.descricao || i.valor);
+  const devolucao: Record<string, boolean> = {};
+  for (const d of DEVOLUCAO_ITENS) if (b.devolucao?.[d.key]) devolucao[d.key] = true;
+  return { horas, itens, devolucao };
+}
+
 export const ALTERACAO_CATEGORIAS = [
   "Horas extras",
   "Faltas",

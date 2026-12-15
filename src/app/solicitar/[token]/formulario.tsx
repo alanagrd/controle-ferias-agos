@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TIPOS, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
+import { DEVOLUCAO_ITENS, HORAS_CAMPOS, TIPOS, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
 import { btnPrimario, card, label } from "@/app/(rescisoes)/rescisoes/ui";
+
+type Linha = { tipo: "beneficio" | "desconto"; descricao: string; valor: string };
 
 type Func = { id: string; nome: string; cargo: string | null; obra: string | null };
 
@@ -18,6 +20,9 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
   const [data, setData] = useState("");
   const [motivo, setMotivo] = useState("");
   const [obs, setObs] = useState("");
+  const [horas, setHoras] = useState<Record<string, string>>({});
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [devolucao, setDevolucao] = useState<Record<string, boolean>>({});
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -70,6 +75,9 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
           dataDesligamento: data,
           motivo,
           observacoes: obs,
+          horas,
+          itens: linhas,
+          devolucao,
           nome,
           email,
         }),
@@ -92,6 +100,9 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
     setData("");
     setMotivo("");
     setObs("");
+    setHoras({});
+    setLinhas([]);
+    setDevolucao({});
     setTipo("sem_justa_causa");
     setAviso("indenizado");
   }
@@ -239,6 +250,92 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
             onChange={(e) => setMotivo(e.target.value)}
             placeholder={tipo === "justa_causa" ? "Ex.: faltas reiteradas sem justificativa, após advertências em 05/11 e 19/11" : "Ex.: fim da etapa de estrutura"}
           />
+        </div>
+
+      </section>
+
+      <section className={`${card} p-5 space-y-5`}>
+        <div>
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Lançamentos para a rescisão</h2>
+          <p className="text-[13px] text-slate-500">Horas, faltas, benefícios e descontos do período que ainda não estão no ponto.</p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {HORAS_CAMPOS.map((h) => (
+            <div key={h.key}>
+              <label className={label} htmlFor={h.key}>
+                {h.label}
+              </label>
+              <div className="relative">
+                <input
+                  id={h.key}
+                  inputMode="decimal"
+                  className="input pr-7"
+                  value={horas[h.key] ?? ""}
+                  onChange={(e) => setHoras({ ...horas, [h.key]: e.target.value.replace(/[^\d,.]/g, "") })}
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400">h</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <span className={label}>Benefícios e descontos</span>
+          <div className="space-y-2">
+            {linhas.map((l, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <select
+                  className={`input max-w-[130px] ${l.tipo === "desconto" ? "text-[#9B2C2C]" : "text-[#4F6B1F]"}`}
+                  value={l.tipo}
+                  onChange={(e) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, tipo: e.target.value as Linha["tipo"] } : x)))}
+                >
+                  <option value="desconto">Desconto</option>
+                  <option value="beneficio">Benefício</option>
+                </select>
+                <input
+                  className="input flex-1"
+                  placeholder="Descrição (ex.: EPI não devolvido)"
+                  value={l.descricao}
+                  onChange={(e) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, descricao: e.target.value } : x)))}
+                />
+                <div className="relative w-32">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-slate-400">R$</span>
+                  <input
+                    inputMode="decimal"
+                    className="input pl-8"
+                    value={l.valor}
+                    onChange={(e) => setLinhas(linhas.map((x, j) => (j === i ? { ...x, valor: e.target.value.replace(/[^\d,.]/g, "") } : x)))}
+                  />
+                </div>
+                <button
+                  onClick={() => setLinhas(linhas.filter((_, j) => j !== i))}
+                  className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="Remover"
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setLinhas([...linhas, { tipo: "desconto", descricao: "", valor: "" }])}
+              className="text-[13px] font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 px-1 py-1"
+            >
+              + Adicionar benefício ou desconto
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span className={label}>Devolução de itens</span>
+          <div className="flex flex-wrap gap-4">
+            {DEVOLUCAO_ITENS.map((d) => (
+              <label key={d.key} className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                <input type="checkbox" checked={!!devolucao[d.key]} onChange={(e) => setDevolucao({ ...devolucao, [d.key]: e.target.checked })} />
+                {d.label}
+              </label>
+            ))}
+          </div>
         </div>
 
         <div>

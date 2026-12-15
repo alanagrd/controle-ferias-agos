@@ -3,11 +3,16 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { excedeuLimite, ipDe, linkPorToken } from "@/lib/rescisoes/link-publico";
 import {
   AVISO_LABEL,
+  DEVOLUCAO_ITENS,
+  HORAS_CAMPOS,
   TIPOS,
   calcPrazoPagamento,
   etapaInicial,
   fmtData,
+  fmtHoras,
+  fmtMoeda,
   fmtPagamento,
+  limparLancamentos,
   tipoInfo,
   type AvisoPrevio,
   type RescisaoRow,
@@ -26,6 +31,9 @@ type Corpo = {
   dataDesligamento?: string;
   motivo?: string;
   observacoes?: string;
+  horas?: Record<string, unknown>;
+  itens?: { tipo?: string; descricao?: string; valor?: unknown }[];
+  devolucao?: Record<string, unknown>;
   nome?: string;
   email?: string;
 };
@@ -73,6 +81,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Já existe uma solicitação de rescisão em andamento para este funcionário." }, { status: 409 });
 
   const obra = f.obra || f.setor || null;
+  const { horas, itens, devolucao } = limparLancamentos(b);
   const { data: nova, error } = await admin
     .from("rescisoes")
     .insert({
@@ -88,9 +97,9 @@ export async function POST(req: NextRequest) {
       aviso_previo: b.avisoPrevio,
       data_desligamento: b.dataDesligamento,
       motivo: motivo || null,
-      horas: {},
-      itens: [],
-      devolucao: {},
+      horas,
+      itens,
+      devolucao,
       observacoes: observacoes || null,
       prazo_pagamento: calcPrazoPagamento(b.dataDesligamento!),
       solicitante_id: null,
@@ -121,6 +130,11 @@ export async function POST(req: NextRequest) {
     ["Data da dispensa", fmtData(r.data_desligamento)],
     ["Pagamento previsto", fmtPagamento(r.prazo_pagamento)],
     ...(motivo ? ([["Motivo", motivo]] as [string, string][]) : []),
+    ...HORAS_CAMPOS.filter((h) => horas[h.key]).map((h) => [h.label, fmtHoras(horas[h.key])] as [string, string]),
+    ...itens.map((i) => [i.tipo === "beneficio" ? "Benefício" : "Desconto", `${i.descricao || "—"} · ${fmtMoeda(i.valor)}`] as [string, string]),
+    ...(Object.keys(devolucao).length
+      ? ([["Devolução de itens", DEVOLUCAO_ITENS.filter((d) => devolucao[d.key]).map((d) => d.label).join(", ")]] as [string, string][])
+      : []),
     ...(observacoes ? ([["Observações", observacoes]] as [string, string][]) : []),
   ];
   const conf = emailConfirmacaoLink({ nome, funcionario: f.nome, obra, linhas });
