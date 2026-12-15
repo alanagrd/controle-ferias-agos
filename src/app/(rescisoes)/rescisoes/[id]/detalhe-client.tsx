@@ -28,6 +28,7 @@ import {
   type DocumentoRow,
   type EventoRow,
   type RescisaoRow,
+  fmtPagamento,
 } from "@/lib/rescisoes/regras";
 import { enviarArquivo } from "@/lib/rescisoes/upload-client";
 import { baixarAvisoPdf, nomeDocGerado, type Empregador } from "@/lib/rescisoes/aviso-pdf";
@@ -267,12 +268,12 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         break;
       case "conferencia_obra":
         titulo = "Confira a rescisão";
-        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}. O pagamento vence em ${fmtData(r.prazo_pagamento)} (10 dias da dispensa).`;
+        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}. O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}.`;
         botoes = [botao("pedir_alteracao", "Pedir alteração", false), botao("aprovar_conferencia", "Aprovar rescisão")];
         break;
       case "pagamento":
         titulo = papel === "rh" ? "Pagar e anexar o comprovante" : "Aguardando pagamento";
-        texto = `Prazo legal: ${fmtData(r.prazo_pagamento)} (D+10).`;
+        texto = `Pagar até ${fmtPagamento(r.prazo_pagamento)}.`;
         botoes = [botao("confirmar_pagamento", "Confirmar pagamento")];
         break;
       case "assinatura_final":
@@ -521,7 +522,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 ["Tipo", info.label],
                 ["Aviso prévio", AVISO_LABEL[r.aviso_previo]],
                 ["Data da dispensa", fmtData(r.data_desligamento)],
-                ["Prazo de pagamento", fmtData(r.prazo_pagamento)],
+                ["Pagamento previsto", fmtPagamento(r.prazo_pagamento)],
                 ["Motivo", r.motivo ?? "—"],
                 ["Cliente", r.func_cliente ?? "—"],
                 ["Solicitado por", r.solicitante_nome ?? "—"],

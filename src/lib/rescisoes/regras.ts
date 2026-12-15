@@ -308,6 +308,31 @@ export function calcPrazoPagamento(dataDesligamento: string): string {
   return isoData(d);
 }
 
+/** Data prevista para pagar: o D+10, antecipado para a sexta quando cai no
+ *  sábado ou domingo (não há expediente bancário/RH no fim de semana). */
+export function pagamentoPrevisto(prazoPagamento: string): string {
+  const d = parseData(prazoPagamento);
+  const dia = d.getDay();
+  if (dia === 6) d.setDate(d.getDate() - 1);
+  if (dia === 0) d.setDate(d.getDate() - 2);
+  return isoData(d);
+}
+
+const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export function diaSemana(v: string): string {
+  return DIAS_SEMANA[parseData(v).getDay()];
+}
+
+/** "18/12/2026 (sex)" — com aviso quando o D+10 caiu no fim de semana. */
+export function fmtPagamento(prazoPagamento: string | null | undefined, comAviso = true): string {
+  if (!prazoPagamento) return "—";
+  const p = pagamentoPrevisto(prazoPagamento);
+  let t = `${fmtData(p)} (${diaSemana(p)})`;
+  if (comAviso && p !== prazoPagamento.slice(0, 10))
+    t += ` — o D+10 cai ${diaSemana(prazoPagamento) === "sáb" ? "no sábado" : "no domingo"} ${fmtData(prazoPagamento).slice(0, 5)}`;
+  return t;
+}
+
 /** Data de hoje no fuso de Brasília (o servidor roda em UTC). */
 function hojeBrasilia(agora = new Date()): Date {
   const [y, m, d] = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
@@ -327,7 +352,7 @@ export function calcPrazoConferencia(prazoPagamento: string | null, agora = new 
     if (dia !== 0 && dia !== 6) uteis++;
   }
   if (prazoPagamento) {
-    const vespera = parseData(prazoPagamento);
+    const vespera = parseData(pagamentoPrevisto(prazoPagamento));
     vespera.setDate(vespera.getDate() - 1);
     const limite = vespera < hoje ? hoje : vespera;
     if (limite < d) d.setTime(limite.getTime());
@@ -415,17 +440,17 @@ export function alertaPrazo(r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "
     const dias = diasAte(r.prazo_conferencia.slice(0, 10));
     const txt =
       dias < 0 ? "Conferência atrasada" : dias === 0 ? "Conferir hoje" : dias === 1 ? "Conferir até amanhã" : `Conferir até ${fmtData(r.prazo_conferencia)}`;
-    const pg = r.prazo_pagamento ? diasAte(r.prazo_pagamento) : null;
+    const pg = r.prazo_pagamento ? diasAte(pagamentoPrevisto(r.prazo_pagamento)) : null;
     const extra = pg === null || pg > 1 ? "" : pg < 0 ? " · pagamento vencido" : pg === 0 ? " · pagamento vence hoje" : " · pagamento vence amanhã";
     return { texto: txt + extra, nivel: dias <= 1 || (pg !== null && pg <= 1) ? "risco" : "atencao" };
   }
   const pagou = ["assinatura_final", "finalizacao_rh"].includes(r.etapa);
   if (r.prazo_pagamento && !pagou) {
-    const dias = diasAte(r.prazo_pagamento);
+    const dias = diasAte(pagamentoPrevisto(r.prazo_pagamento));
     if (dias < 0) return { texto: `Pagamento vencido há ${-dias} dia${dias === -1 ? "" : "s"}`, nivel: "risco" };
     if (dias === 0) return { texto: "Pagamento vence hoje", nivel: "risco" };
     if (dias === 1) return { texto: "Pagamento vence amanhã", nivel: "risco" };
-    return { texto: `D+10 · ${dias} dias`, nivel: dias <= 3 ? "atencao" : "ok" };
+    return { texto: `Faltam ${dias} dias`, nivel: dias <= 3 ? "atencao" : "ok" };
   }
   if (pagou) return { texto: "Pago", nivel: "ok" };
   return { texto: "—", nivel: "neutro" };

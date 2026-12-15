@@ -9,6 +9,7 @@ import {
   TIPOS,
   alertaPrazo,
   fmtData,
+  fmtPagamento,
   tipoInfo,
   type RescisaoRow,
 } from "@/lib/rescisoes/regras";
@@ -209,6 +210,14 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     >
                       {r.etapa === "concluida" ? `Concluída ${fmtData(r.concluida_em)}` : a.texto}
                     </span>
+                    {r.prazo_pagamento && !["concluida", "cancelada"].includes(r.etapa) && (
+                      <div
+                        className="text-[12px] text-slate-400 tabular-nums"
+                        title={fmtPagamento(r.prazo_pagamento)}
+                      >
+                        Pagar até {fmtPagamento(r.prazo_pagamento, false)}
+                      </div>
+                    )}
                   </td>
                 </tr>
               );

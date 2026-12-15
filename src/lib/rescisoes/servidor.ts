@@ -4,8 +4,8 @@ import {
   ETAPAS,
   calcPrazoConferencia,
   exigidosParaAvancar,
-  fmtData,
   fmtDataHora,
+  fmtPagamento,
   asoDispensado,
   etapaInicial,
   DOC_LABEL,
@@ -260,7 +260,7 @@ export async function executarAcao(
     upd.prazo_conferencia = prazo.toISOString();
     texto = `O RH anexou o TRCT. Confira os valores e aprove ou peça alteração até ${fmtDataHora(prazo.toISOString())}.`;
     if (resc.prazo_pagamento)
-      texto += ` O pagamento vence em ${fmtData(resc.prazo_pagamento)} (10 dias da dispensa), por isso o prazo não pode passar disso.`;
+      texto += ` O pagamento deve sair até ${fmtPagamento(resc.prazo_pagamento)}, por isso o prazo não pode passar disso.`;
   }
   if (acao === "aprovar_conferencia" || acao === "pedir_alteracao") upd.prazo_conferencia = null;
   if (acao === "concluir") upd.concluida_em = new Date().toISOString();
