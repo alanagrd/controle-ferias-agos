@@ -904,6 +904,20 @@ function AbrirCompetenciaModal({
       }
     }
 
+    // Remove do mês quem foi dispensado (INATIVO) e não tem nenhum movimento de
+    // VT — nem lançamento avulso nem apontamento. Sem isto, os dispensados
+    // ficam presos no cadastro e a contagem infla a cada import de ativos.
+    // Quem tem reembolso/apontamento (finalizados do mês) é mantido.
+    const { error: errLimpeza } = await supabase.rpc(
+      "vt_limpar_inativos_sem_movimento",
+      { p_competencia_id: competencia.id }
+    );
+    if (errLimpeza) {
+      setError(errLimpeza.message);
+      setLoading(false);
+      return;
+    }
+
     setLoading(false);
     router.push(`/vt/funcionarios?competencia=${competencia.id}`);
     router.refresh();
