@@ -38,24 +38,24 @@ const HEADERS = [
   "Cod", "Obra", "Matr", "Nome", "Coluna1", "V. Unitario", "Qtd",
   "Total VT  276", "Sabados", "Total M.A  271", "QTD Desc  VT",
   "Valor Desc  VT 903", "Reembolso  901", "Vr  277", "Cesta  278 ",
-  "Vr M.A  274", "Vr M.A  904 AGOS", "50%  150", "70%  146", "100%  153",
-  "Faltas  553", "Desc. DSR  191", "Ad.Not  184", "Premio  909",
+  "Vr M.A  274", "Vr M.A  904 AGOS", "50%  150", "60%  151", "70%  146",
+  "100%  153", "Faltas  553", "Desc. DSR  191", "Ad.Not  184", "Premio  909",
 ];
 
 const WIDTHS = [
   11, 25, 11, 40, 12, 14, 9, 16, 10, 16, 11, 16, 16, 14, 16, 14, 16, 10, 10, 10,
-  10, 12, 10, 10,
+  10, 10, 12, 10, 10,
 ];
 
 const AZUL = "FF203864";
 const AMBAR = "FFFFF3D6";
 
 // 1-based: colunas monetárias / de dias / preenchidas pela obra.
-const COLS_MOEDA = new Set([6, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+const COLS_MOEDA = new Set([6, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
 const COLS_INT = new Set([7, 9, 11]);
 // Colunas que a obra preenche (destaque âmbar). M(13)=Reembolso 901 e
 // Q(17)=Vr M.A 904 AGOS saem preenchidas pelo sistema, então não entram aqui.
-const COLS_PREENCHER = new Set([7, 9, 11, 16, 18, 19, 20, 21, 22, 23, 24]);
+const COLS_PREENCHER = new Set([7, 9, 11, 16, 18, 19, 20, 21, 22, 23, 24, 25]);
 
 function bordaFina(): Partial<ExcelJS.Borders> {
   const s = { style: "thin" as const, color: { argb: "FFD9D9D9" } };
@@ -135,7 +135,7 @@ export async function construirPlanilhaVtBuffer(
     row.getCell(15).value = ln.cesta;
     row.getCell(17).value = ln.reembolsoVr; // Vr M.A 904 AGOS (sistema)
 
-    for (let c = 1; c <= 24; c++) {
+    for (let c = 1; c <= 25; c++) {
       const cell = row.getCell(c);
       cell.border = bordaFina();
       if (COLS_MOEDA.has(c)) cell.numFmt = "#,##0.00";
@@ -145,7 +145,7 @@ export async function construirPlanilhaVtBuffer(
     }
   });
 
-  ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: 24 } };
+  ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: 25 } };
 
   const buf = await wb.xlsx.writeBuffer();
   return buf as ArrayBuffer;
