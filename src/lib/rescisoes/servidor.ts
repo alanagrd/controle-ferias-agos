@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SessaoRescisao } from "./sessao";
 import {
-  ETAPAS,
   calcPrazoConferencia,
   exigidosParaAvancar,
   fmtDataHora,
   fmtPagamento,
+  quemAgora,
   asoDispensado,
   etapaInicial,
   DOC_LABEL,
@@ -50,10 +50,11 @@ export async function notificarEtapa(
   texto: string,
   mensagem?: string | null
 ) {
-  const quem = ETAPAS[novaEtapa].quem;
+  const quem = quemAgora({ etapa: novaEtapa, origem: r.origem });
   let para: string[] = [];
   if (quem === "obra") para = r.solicitante_email ? [r.solicitante_email] : [];
   else if (quem === "rh") para = await emailsRh(supabase);
+  else if (r.origem === "link") para = await emailsRh(supabase);
   else para = [...(r.solicitante_email ? [r.solicitante_email] : []), ...(await emailsRh(supabase))];
   const { assunto, html } = emailMudancaEtapa({
     id: r.id,

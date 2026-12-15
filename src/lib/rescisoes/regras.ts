@@ -120,6 +120,13 @@ export const ETAPAS: Record<
   cancelada: { label: "Cancelada", quem: null, ordem: 0 },
 };
 
+/** Com quem está a rescisão agora. Nas que vieram pelo link externo
+ *  (ex.: Geosonda) não há usuário de obra: o RH faz também a parte da obra. */
+export function quemAgora(r: { etapa: Etapa; origem?: string | null }): "rh" | "obra" | null {
+  const q = ETAPAS[r.etapa].quem;
+  return q === "obra" && r.origem === "link" ? "rh" : q;
+}
+
 /** Excluir a solicitação (ex.: a obra desistiu da dispensa). A obra só até
  *  entregar os documentos; depois disso o RH já calculou e só ele exclui. */
 export function podeExcluir(etapa: Etapa, papel: "rh" | "obra"): boolean {
@@ -400,6 +407,7 @@ export type RescisaoRow = {
   solicitante_id: string | null;
   solicitante_nome: string | null;
   solicitante_email: string | null;
+  origem: "portal" | "link";
   responsavel_rh_nome: string | null;
   criado_em: string;
   atualizado_em: string;

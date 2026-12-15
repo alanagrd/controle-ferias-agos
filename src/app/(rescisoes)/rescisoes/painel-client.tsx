@@ -10,6 +10,7 @@ import {
   alertaPrazo,
   fmtData,
   fmtPagamento,
+  quemAgora,
   tipoInfo,
   type RescisaoRow,
 } from "@/lib/rescisoes/regras";
@@ -29,6 +30,7 @@ export type LinhaPainel = Pick<
   | "prazo_pagamento"
   | "prazo_conferencia"
   | "solicitante_nome"
+  | "origem"
   | "criado_em"
   | "concluida_em"
   | "atualizado_em"
@@ -41,8 +43,8 @@ function emRisco(r: LinhaPainel) {
 }
 
 const CARTOES: { id: Exclude<Filtro, null>; label: string; sub: string; cor: string; teste: (r: LinhaPainel) => boolean }[] = [
-  { id: "obra", label: "Aguardando obra", sub: "avisos, conferência e assinaturas", cor: "#E8A33D", teste: (r) => ETAPAS[r.etapa].quem === "obra" },
-  { id: "rh", label: "Aguardando RH", sub: "análise e processamento", cor: "#4C7BC0", teste: (r) => ETAPAS[r.etapa].quem === "rh" },
+  { id: "obra", label: "Aguardando obra", sub: "avisos, conferência e assinaturas", cor: "#E8A33D", teste: (r) => quemAgora(r) === "obra" },
+  { id: "rh", label: "Aguardando RH", sub: "análise e processamento", cor: "#4C7BC0", teste: (r) => quemAgora(r) === "rh" },
   { id: "ass", label: "Assinaturas pendentes", sub: "aviso ou documentos finais", cor: "#E8A33D", teste: (r) => r.etapa === "documentos_obra" || r.etapa === "assinatura_final" },
   { id: "alt", label: "Alteração pedida", sub: "obra pediu ajuste", cor: "#4C7BC0", teste: (r) => r.etapa === "ajuste_rh" },
   { id: "pg", label: "Sem comprovante", sub: "pagamento não anexado", cor: "#E8A33D", teste: (r) => r.etapa === "pagamento" },
@@ -167,7 +169,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
               </tr>
             )}
             {visiveis.map((r) => {
-              const quem = ETAPAS[r.etapa].quem;
+              const quem = quemAgora(r);
               const a = alertaPrazo(r);
               return (
                 <tr

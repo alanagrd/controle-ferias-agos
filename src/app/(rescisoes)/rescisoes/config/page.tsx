@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
-import ConfigClient, { type UsuarioObra } from "./config-client";
+import ConfigClient, { type LinkExterno, type UsuarioObra } from "./config-client";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +10,10 @@ export default async function RescisoesConfigPage() {
   const s = await getSessaoRescisao();
   if (s?.papel !== "rh") redirect("/rescisoes");
   const supabase = await createClient();
-  const [{ data: cfg }, { data: usuarios }] = await Promise.all([
+  const [{ data: cfg }, { data: usuarios }, { data: links }] = await Promise.all([
     supabase.from("rescisao_config").select("*").eq("id", 1).maybeSingle(),
     supabase.from("rescisao_usuarios").select("id, nome, email, ativo, criado_em").order("nome"),
+    supabase.from("rescisao_links").select("id, nome, token, ativo").order("nome"),
   ]);
   return (
     <ConfigClient
@@ -23,6 +25,15 @@ export default async function RescisoesConfigPage() {
         cidade: cfg?.empregador_cidade ?? "",
       }}
       usuarios={(usuarios ?? []) as UsuarioObra[]}
+      links={(links ?? []) as LinkExterno[]}
+      origem={await origemDoPedido()}
     />
   );
+}
+
+async function origemDoPedido(): Promise<string> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }

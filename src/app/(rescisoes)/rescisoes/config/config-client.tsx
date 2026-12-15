@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { btnPrimario, btnSecundario, card, label, pill } from "../ui";
 
+export type LinkExterno = { id: string; nome: string; token: string; ativo: boolean };
+
 export type UsuarioObra = { id: string; nome: string; email: string; ativo: boolean; criado_em: string };
 
 type Inicial = { emailsRh: string[]; razaoSocial: string; cnpj: string; endereco: string; cidade: string };
 
-export default function ConfigClient({ inicial, usuarios }: { inicial: Inicial; usuarios: UsuarioObra[] }) {
+export default function ConfigClient({ inicial, usuarios, links, origem }: { inicial: Inicial; usuarios: UsuarioObra[]; links: LinkExterno[]; origem: string }) {
   const router = useRouter();
   const [emails, setEmails] = useState(inicial.emailsRh.join("\n"));
   const [emp, setEmp] = useState({ razaoSocial: inicial.razaoSocial, cnpj: inicial.cnpj, endereco: inicial.endereco, cidade: inicial.cidade });
@@ -51,6 +53,24 @@ export default function ConfigClient({ inicial, usuarios }: { inicial: Inicial; 
     setSenha({ email, senha: j.senha });
     setNome("");
     setEmail("");
+    router.refresh();
+  }
+
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const urlLink = (l: LinkExterno) => `${origem}/solicitar/${l.token}`;
+
+  async function alterarLink(l: LinkExterno, corpo: { novoToken?: boolean; ativo?: boolean }) {
+    if (corpo.novoToken && !confirm(`Gerar um link novo para ${l.nome}? O link atual para de funcionar e você vai precisar mandar o novo para eles.`)) return;
+    setErro(null);
+    setOcupado(true);
+    const res = await fetch("/api/rescisoes/links", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: l.id, ...corpo }),
+    });
+    const j = await res.json().catch(() => ({}));
+    setOcupado(false);
+    if (!res.ok) return setErro(j.error ?? "Erro.");
     router.refresh();
   }
 
@@ -112,6 +132,44 @@ export default function ConfigClient({ inicial, usuarios }: { inicial: Inicial; 
               <button onClick={() => alterar(u, { ativo: !u.ativo })} disabled={ocupado} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
                 {u.ativo ? "Desativar" : "Reativar"}
               </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={`${card} p-5 space-y-4`}>
+        <div>
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Links externos de solicitação</h2>
+          <p className="text-[13px] text-slate-500">
+            Para clientes sem login no portal: quem tem o link abre a solicitação (busca só os funcionários daquele cliente) e recebe a confirmação por e-mail. As etapas seguintes ficam todas com o RH.
+          </p>
+        </div>
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {links.map((l) => (
+            <li key={l.id} className="py-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex-1 text-sm font-medium text-slate-900 dark:text-slate-100">{l.nome}</div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${l.ativo ? pill.ok : pill.neutro}`}>{l.ativo ? "Ativo" : "Desativado"}</span>
+                <button onClick={() => alterarLink(l, { novoToken: true })} disabled={ocupado} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
+                  Gerar novo link
+                </button>
+                <button onClick={() => alterarLink(l, { ativo: !l.ativo })} disabled={ocupado} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
+                  {l.ativo ? "Desativar" : "Reativar"}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input readOnly className="input flex-1 font-mono text-[12px]" value={urlLink(l)} onFocus={(e) => e.target.select()} />
+                <button
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(urlLink(l));
+                    setCopiado(l.id);
+                    setTimeout(() => setCopiado(null), 2000);
+                  }}
+                  className={btnSecundario}
+                >
+                  {copiado === l.id ? "Copiado" : "Copiar"}
+                </button>
+              </div>
             </li>
           ))}
         </ul>

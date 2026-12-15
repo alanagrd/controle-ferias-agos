@@ -29,6 +29,7 @@ import {
   type EventoRow,
   type RescisaoRow,
   fmtPagamento,
+  quemAgora,
 } from "@/lib/rescisoes/regras";
 import { enviarArquivo } from "@/lib/rescisoes/upload-client";
 import { baixarAvisoPdf, nomeDocGerado, type Empregador } from "@/lib/rescisoes/aviso-pdf";
@@ -83,6 +84,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
 
   const etapa = ETAPAS[r.etapa];
+  const quem = quemAgora(r);
   const info = tipoInfo(r.tipo);
   const prazo = alertaPrazo(r);
   const ativos = docs.filter((d) => d.ativo);
@@ -184,7 +186,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
 
   // ---------- painel "o que fazer agora" ----------
   function painel() {
-    const minha = etapa.quem === papel || (papel === "rh" && etapa.quem === "obra");
+    const minha = quem === papel || (papel === "rh" && quem === "obra");
     const botao = (acao: string, rotulo: string, primario = true) =>
       acoes.includes(acao) ? (
         <button
@@ -305,7 +307,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <div className="text-[12px] text-slate-500 mb-1">
-              {etapa.quem ? (etapa.quem === papel ? "Com você" : etapa.quem === "rh" ? "Com o RH" : "Com a obra") : "Encerrada"}
+              {quem ? (quem === papel ? "Com você" : quem === "rh" ? "Com o RH" : "Com a obra") : "Encerrada"}
             </div>
             <h2 className="text-[16px] font-semibold text-slate-900 dark:text-slate-100">{titulo}</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{texto}</p>
@@ -335,8 +337,11 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         </Link>
         <div className="flex flex-wrap items-center gap-3 mt-2">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">{r.func_nome}</h1>
-          {etapa.quem && (
-            <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill[etapa.quem]}`}>{etapa.quem === "rh" ? "Com o RH" : "Com a obra"}</span>
+          {quem && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill[quem]}`}>{quem === "rh" ? "Com o RH" : "Com a obra"}</span>
+          )}
+          {r.origem === "link" && (
+            <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.neutro}`}>Link externo</span>
           )}
           {prazo.nivel === "risco" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.risco}`}>{prazo.texto}</span>}
           {r.etapa === "concluida" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.ok}`}>Concluída</span>}
@@ -345,6 +350,11 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Mat. {r.func_codigo ?? "—"} · {r.func_cargo ?? "—"} · {r.func_obra ?? "—"} · Admitido em {fmtData(r.func_admissao)}
         </p>
+        {r.origem === "link" && (
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">
+            Aberta pelo link externo por {r.solicitante_nome ?? "—"} ({r.solicitante_email ?? "sem e-mail"}). Não há usuário de obra: todas as etapas ficam com o RH.
+          </p>
+        )}
       </div>
 
       {r.etapa !== "cancelada" && (

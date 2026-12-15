@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ETAPAS, alertaPrazo, type RescisaoRow } from "@/lib/rescisoes/regras";
+import { ETAPAS, alertaPrazo, quemAgora, type RescisaoRow } from "@/lib/rescisoes/regras";
 import { emailResumoDiario, enviarEmail } from "@/lib/rescisoes/email";
 
 export const runtime = "nodejs";
@@ -39,8 +39,10 @@ export async function GET(req: NextRequest) {
       prazo: a.texto,
       atrasado: a.nivel === "risco",
     };
-    if (etapa.quem === "obra" && r.solicitante_email) add(r.solicitante_email, r.solicitante_nome ?? "", item);
-    if (etapa.quem === "rh") for (const e of emailsRh) add(e, "", item);
+    // Link externo (Geosonda): quem abriu não acompanha; tudo fica com o RH.
+    const quem = quemAgora(r);
+    if (quem === "obra" && r.solicitante_email) add(r.solicitante_email, r.solicitante_nome ?? "", item);
+    if (quem === "rh") for (const e of emailsRh) add(e, "", item);
   }
 
   let enviados = 0;

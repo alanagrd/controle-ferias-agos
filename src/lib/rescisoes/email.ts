@@ -111,3 +111,26 @@ export function emailResumoDiario(p: {
 <p style="margin:22px 0 0;">${botao("Abrir painel de rescisões", `${appUrl()}/rescisoes`)}</p>`),
   };
 }
+
+/** Confirmação para quem abriu pelo link externo (sem link: não tem acesso ao portal). */
+export function emailConfirmacaoLink(p: {
+  nome: string;
+  funcionario: string;
+  obra: string | null;
+  linhas: [string, string][];
+}) {
+  const tabela = p.linhas
+    .map(
+      ([k, v]) => `<tr><td style="padding:7px 0;border-bottom:1px solid #ecece8;font-size:13px;color:#6b6b66;width:42%;">${esc(k)}</td>
+<td style="padding:7px 0;border-bottom:1px solid #ecece8;font-size:14px;white-space:pre-wrap;">${esc(v)}</td></tr>`
+    )
+    .join("");
+  return {
+    assunto: `Solicitação de rescisão recebida · ${p.funcionario}`,
+    html: moldura(`
+<h1 style="margin:0 0 6px;font-size:20px;font-weight:600;">Solicitação recebida</h1>
+<p style="margin:0 0 18px;font-size:14px;line-height:1.55;color:#4a4a46;">Olá, ${esc(p.nome.split(" ")[0])}. A AGOS recebeu a solicitação de rescisão abaixo e vai cuidar de todas as etapas seguintes (aviso, exame demissional, cálculo, pagamento e assinaturas). Você não precisa fazer mais nada.</p>
+<table width="100%" cellpadding="0" cellspacing="0">${tabela}</table>
+<p style="margin:18px 0 0;font-size:13px;color:#6b6b66;">Se algum dado estiver errado, fale com o RH da AGOS.</p>`),
+  };
+}
