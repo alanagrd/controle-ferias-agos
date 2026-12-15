@@ -35,7 +35,7 @@ const MES_NOMES = [
 
 // Cabeçalhos EXATOS da planilha original (24 colunas, A..X).
 const HEADERS = [
-  "Cod", "Obra", "Matr", "Nome", "Coluna1", "V. Unitario", "Qtd",
+  "Cod", "Obra", "Matr", "Nome", "V. Unitario", "Qtd",
   "Total VT  276", "Sabados", "Total M.A  271", "QTD Desc  VT",
   "Valor Desc  VT 903", "Reembolso  901", "Vr  277", "Cesta  278 ",
   "Vr M.A  274", "Vr M.A  904 AGOS", "50%  150", "60%  151", "70%  146",
@@ -43,7 +43,7 @@ const HEADERS = [
 ];
 
 const WIDTHS = [
-  11, 25, 11, 40, 12, 14, 9, 16, 10, 16, 11, 16, 16, 14, 16, 14, 16, 10, 10, 10,
+  11, 25, 11, 40, 14, 9, 16, 10, 16, 11, 16, 16, 14, 16, 14, 16, 10, 10, 10,
   10, 10, 12, 10, 10,
 ];
 
@@ -51,11 +51,11 @@ const AZUL = "FF203864";
 const AMBAR = "FFFFF3D6";
 
 // 1-based: colunas monetárias / de dias / preenchidas pela obra.
-const COLS_MOEDA = new Set([6, 8, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
-const COLS_INT = new Set([7, 9, 11]);
-// Colunas que a obra preenche (destaque âmbar). M(13)=Reembolso 901 e
-// Q(17)=Vr M.A 904 AGOS saem preenchidas pelo sistema, então não entram aqui.
-const COLS_PREENCHER = new Set([7, 9, 11, 16, 18, 19, 20, 21, 22, 23, 24, 25]);
+const COLS_MOEDA = new Set([5, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+const COLS_INT = new Set([6, 8, 10]);
+// Colunas que a obra preenche (destaque âmbar). L(12)=Reembolso 901 e
+// P(16)=Vr M.A 904 AGOS saem preenchidas pelo sistema, então não entram aqui.
+const COLS_PREENCHER = new Set([6, 8, 10, 15, 17, 18, 19, 20, 21, 22, 23, 24]);
 
 function bordaFina(): Partial<ExcelJS.Borders> {
   const s = { style: "thin" as const, color: { argb: "FFD9D9D9" } };
@@ -81,9 +81,9 @@ export async function construirPlanilhaVtBuffer(
   // --- Totais no topo ---
   const totais: [string, string, boolean][] = [
     ["TOTAL FUNCIONÁRIOS", `COUNTA(D7:D${last})`, false],
-    ["TOTAL VALE TRANSPORTE", `SUM(H7:H${last})`, true],
-    ["TOTAL REEMBOLSO VT", `SUM(J7:J${last})`, true],
-    ["TOTAL CESTA BÁSICA", `SUM(O7:O${last})`, true],
+    ["TOTAL VALE TRANSPORTE", `SUM(G7:G${last})`, true],
+    ["TOTAL REEMBOLSO VT", `SUM(I7:I${last})`, true],
+    ["TOTAL CESTA BÁSICA", `SUM(N7:N${last})`, true],
   ];
   totais.forEach(([label, formula, moeda], idx) => {
     const r = idx + 1;
@@ -125,17 +125,17 @@ export async function construirPlanilhaVtBuffer(
     row.getCell(2).value = ln.obra;
     row.getCell(3).value = ln.matricula ? Number(ln.matricula) : null;
     row.getCell(4).value = ln.nome;
-    row.getCell(6).value = ln.valorDiario;
-    row.getCell(7).value = ln.dias;
-    row.getCell(8).value = { formula: `F${r}*G${r}` }; // Total VT
-    row.getCell(10).value = { formula: `F${r}*I${r}` }; // Total M.A
-    row.getCell(12).value = { formula: `K${r}*F${r}` }; // Valor Desc VT
-    row.getCell(13).value = ln.reembolsoVt; // Reembolso 901 (sistema)
-    row.getCell(14).value = ln.vr;
-    row.getCell(15).value = ln.cesta;
-    row.getCell(17).value = ln.reembolsoVr; // Vr M.A 904 AGOS (sistema)
+    row.getCell(5).value = ln.valorDiario;
+    row.getCell(6).value = ln.dias;
+    row.getCell(7).value = { formula: `E${r}*F${r}` }; // Total VT
+    row.getCell(9).value = { formula: `E${r}*H${r}` }; // Total M.A
+    row.getCell(11).value = { formula: `J${r}*E${r}` }; // Valor Desc VT
+    row.getCell(12).value = ln.reembolsoVt; // Reembolso 901 (sistema)
+    row.getCell(13).value = ln.vr;
+    row.getCell(14).value = ln.cesta;
+    row.getCell(16).value = ln.reembolsoVr; // Vr M.A 904 AGOS (sistema)
 
-    for (let c = 1; c <= 25; c++) {
+    for (let c = 1; c <= 24; c++) {
       const cell = row.getCell(c);
       cell.border = bordaFina();
       if (COLS_MOEDA.has(c)) cell.numFmt = "#,##0.00";
@@ -145,7 +145,7 @@ export async function construirPlanilhaVtBuffer(
     }
   });
 
-  ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: 25 } };
+  ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: 24 } };
 
   const buf = await wb.xlsx.writeBuffer();
   return buf as ArrayBuffer;
