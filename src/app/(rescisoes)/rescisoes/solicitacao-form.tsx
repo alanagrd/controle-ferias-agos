@@ -8,6 +8,7 @@ import {
   DEVOLUCAO_ITENS,
   HORAS_CAMPOS,
   TIPOS,
+  semAvisoPrevio,
   asoDispensado,
   fmtData,
   temSeguro,
@@ -90,7 +91,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
   // Término de experiência normalmente não tem aviso prévio.
   function escolherTipo(t: TipoRescisao) {
     setTipo(t);
-    if (t === "termino_experiencia" || t === "justa_causa") setAviso("nao_se_aplica");
+    if (semAvisoPrevio(t)) setAviso("nao_se_aplica");
     else if (aviso === "nao_se_aplica") setAviso("indenizado");
   }
 

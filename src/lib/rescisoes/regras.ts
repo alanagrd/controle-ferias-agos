@@ -97,6 +97,12 @@ export function temSeguro(t: string): boolean {
   return t === "sem_justa_causa";
 }
 
+/** Tipos que não têm aviso prévio indenizado/trabalhado: o formulário já
+ *  marca "Não se aplica" ao escolher. */
+export function semAvisoPrevio(t: string): boolean {
+  return ["pedido_demissao", "termino_experiencia", "obra_certa", "justa_causa"].includes(t);
+}
+
 export const AVISO_LABEL: Record<AvisoPrevio, string> = {
   indenizado: "Indenizado",
   trabalhado: "Trabalhado",

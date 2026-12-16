@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEVOLUCAO_ITENS, HORAS_CAMPOS, TIPOS, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
+import { DEVOLUCAO_ITENS, HORAS_CAMPOS, TIPOS, semAvisoPrevio, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
 import { btnPrimario, card, label } from "@/app/(rescisoes)/rescisoes/ui";
 
 type Linha = { tipo: "beneficio" | "desconto"; descricao: string; valor: string };
@@ -51,7 +51,7 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
 
   function escolherTipo(t: TipoRescisao) {
     setTipo(t);
-    if (t === "termino_experiencia" || t === "justa_causa") setAviso("nao_se_aplica");
+    if (semAvisoPrevio(t)) setAviso("nao_se_aplica");
     else if (aviso === "nao_se_aplica") setAviso("indenizado");
   }
 
