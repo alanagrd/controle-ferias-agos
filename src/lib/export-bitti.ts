@@ -75,9 +75,11 @@ export const HEADER_BITTI: string[] = [
   ' COMPETENCIA ; EMPRESA ; FILIAL ; FUNCIONARIO ; SEQUENCIAL ; EVENTO ; QUANTIDADE ; VALOR ; FOLHA ; RESCISÃO ; COMPLEMENTO FOLHA ; COMPLEMENTO RESCISÃO ; FÉRIAS ; COMPLEMENTO FÉRIAS ; 1ª PARCELA 13º SALÁRIO ; 2ª PARCELA 13º SALÁRIO ; DIFERENÇA 13º SALÁRIO ; ADIANTAMENTO QUINZENAL ; PLR ; ABONO ; BENEFÍCIO ;FOLHA INTERMEDIÁRIA; COLUNA VAGA ; OBSERVAÇÕES ; APLICAR TODOS OS LOTES ; LOTE DE LANÇAMENTO ; DATA DO LANÇAMENTO AAAAMMDD ; FALTAS JUSTIFICADAS ; FALTAS NÃO JUSTIFICADAS ; ATRASOS ;COLUNA VAGA; CODIGO PENSIONISTA 1 ; VALOR PENSIONISTA 1 ; CODIGO PENSIONISTA 2 ; VALOR PENSIONISTA 2 ; CODIGO PENSIONISTA 3 ; VALOR PENSIONISTA 3 ; CODIGO PENSIONISTA 4 ; VALOR PENSIONISTA 4 ; VINCULO EMPREGATICIO OUTRA EMPRESA (eSocial) ; CODIGO BENEFICIO ; MODALIDADE DO CÁLCULO DO BENEFÍCIO ;COLUNA VAGA2;COLUNA VAGA3;DATA AUSÊNCIA INÍCIO;DATA AUSÊNCIA FIM',
 ];
 
-/** Cauda fixa (colunas 9 em diante de cada linha de dado), sempre igual. */
+/** Cauda fixa (colunas 9 em diante de cada linha de dado), sempre igual.
+ * Coluna 25 (APLICAR TODOS OS LOTES) é "N"/"S" por layout do Bitti — nunca
+ * número; sai "N" (NÃO). Confirmado contra obras_rio_VT.csv. */
 export const TAIL_BITTI =
-  "1;0;0;0;0;0;0;0;0;0;0;0;0;1;0;0;0;0;;;;;;;;;;;;;;;;;;;;";
+  "1;0;0;0;0;0;0;0;0;0;0;0;0;1;0;0;N;0;;;;;;;;;;;;;;;;;;;;";
 
 /** Rodapé fixo do CSV do Bitti (última linha, "legenda de formato" das
  * colunas) — extraído de obras_rio.csv, sempre igual em todo export. */
