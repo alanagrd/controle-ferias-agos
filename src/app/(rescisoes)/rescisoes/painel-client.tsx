@@ -10,6 +10,7 @@ import {
   alertaPrazo,
   fmtData,
   fmtPagamento,
+  pagamentoPrevisto,
   quemAgora,
   tipoInfo,
   type RescisaoRow,
@@ -38,6 +39,14 @@ export type LinhaPainel = Pick<
 
 type Filtro = "obra" | "rh" | "ass" | "alt" | "pg" | "risco" | null;
 
+/** Data usada para ordenar a coluna Prazo: pagamento previsto (ou a data
+ *  de conclusão, nas encerradas). */
+function dataPrazo(r: LinhaPainel): string | null {
+  if (r.etapa === "concluida") return r.concluida_em?.slice(0, 10) ?? null;
+  if (r.etapa === "cancelada") return null;
+  return r.prazo_pagamento ? pagamentoPrevisto(r.prazo_pagamento) : null;
+}
+
 function emRisco(r: LinhaPainel) {
   return alertaPrazo(r).nivel === "risco";
 }
@@ -58,6 +67,8 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
   const [obra, setObra] = useState("");
   const [tipo, setTipo] = useState("");
   const [busca, setBusca] = useState("");
+  // Ordem pela coluna Prazo: null = padrão (em risco primeiro).
+  const [ordem, setOrdem] = useState<"asc" | "desc" | null>(null);
 
   const andamento = useMemo(() => linhas.filter((r) => !["concluida", "cancelada"].includes(r.etapa)), [linhas]);
   const obras = useMemo(() => [...new Set(linhas.map((r) => r.func_obra).filter(Boolean) as string[])].sort(), [linhas]);
@@ -72,8 +83,14 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
       .filter((r) => !tipo || r.tipo === tipo)
       .filter((r) => !q || r.func_nome.toLowerCase().includes(q) || (r.func_codigo ?? "").includes(q))
       .filter((r) => situacao !== "andamento" || !cartao || cartao.teste(r))
-      .sort((a, b) => Number(emRisco(b)) - Number(emRisco(a)));
-  }, [andamento, linhas, situacao, obra, tipo, busca, filtro]);
+      .sort((a, b) => {
+        if (!ordem) return Number(emRisco(b)) - Number(emRisco(a));
+        const ka = dataPrazo(a);
+        const kb = dataPrazo(b);
+        if (!ka || !kb) return ka ? -1 : kb ? 1 : 0; // sem data sempre no fim
+        return ordem === "asc" ? ka.localeCompare(kb) : kb.localeCompare(ka);
+      });
+  }, [andamento, linhas, situacao, obra, tipo, busca, filtro, ordem]);
 
   return (
     <div className="space-y-6">
@@ -157,7 +174,16 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
               <th className="px-4 py-3 font-medium">Etapa</th>
               <th className="px-4 py-3 font-medium">Com quem</th>
               <th className="px-4 py-3 font-medium">Documentos</th>
-              <th className="px-4 py-3 font-medium">Prazo</th>
+              <th className="px-4 py-3 font-medium">
+                <button
+                  onClick={() => setOrdem(ordem === null ? "asc" : ordem === "asc" ? "desc" : null)}
+                  className={`inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 ${ordem ? "text-slate-900 dark:text-slate-100" : ""}`}
+                  title={ordem === null ? "Ordenar por data (mais próxima primeiro)" : ordem === "asc" ? "Ordenar por data (mais distante primeiro)" : "Voltar à ordem padrão"}
+                >
+                  Prazo
+                  <span className="text-[10px]">{ordem === "asc" ? "▲" : ordem === "desc" ? "▼" : "↕"}</span>
+                </button>
+              </th>
             </tr>
           </thead>
           <tbody>
