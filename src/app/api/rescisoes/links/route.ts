@@ -1,7 +1,7 @@
-import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
+import { gerarToken } from "@/lib/rescisoes/link-publico";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
   const b = (await req.json().catch(() => null)) as { id?: string; novoToken?: boolean; ativo?: boolean } | null;
   if (!b?.id) return NextResponse.json({ error: "id obrigatório." }, { status: 400 });
   const upd: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
-  if (b.novoToken) upd.token = randomBytes(18).toString("hex");
+  if (b.novoToken) upd.token = gerarToken(b.id);
   if (typeof b.ativo === "boolean") upd.ativo = b.ativo;
   const supabase = await createClient();
   const { data, error } = await supabase.from("rescisao_links").update(upd).eq("id", b.id).select("id").maybeSingle();
