@@ -31,9 +31,13 @@ export default async function RescisoesConfigPage() {
   );
 }
 
+// Endereço amigável do portal: o link externo sai sempre com ele, mesmo
+// quando o RH abre o sistema por outro endereço da Vercel.
+const ENDERECO_PORTAL = "https://portalrhagos.vercel.app";
+
 async function origemDoPedido(): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
+  if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) return `http://${host}`;
+  return ENDERECO_PORTAL;
 }
