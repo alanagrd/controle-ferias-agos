@@ -4,13 +4,25 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { btnPrimario, btnSecundario, card, label, pill } from "../ui";
 
-export type LinkExterno = { id: string; nome: string; token: string; ativo: boolean };
+export type LinkExterno = { id: string; nome: string; token: string; ativo: boolean; clientes: string[] };
 
 export type UsuarioObra = { id: string; nome: string; email: string; ativo: boolean; criado_em: string };
 
 type Inicial = { emailsRh: string[]; razaoSocial: string; cnpj: string; endereco: string; cidade: string };
 
-export default function ConfigClient({ inicial, usuarios, links, origem }: { inicial: Inicial; usuarios: UsuarioObra[]; links: LinkExterno[]; origem: string }) {
+export default function ConfigClient({
+  inicial,
+  usuarios,
+  links,
+  origem,
+  clientes,
+}: {
+  inicial: Inicial;
+  usuarios: UsuarioObra[];
+  links: LinkExterno[];
+  origem: string;
+  clientes: string[];
+}) {
   const router = useRouter();
   const [emails, setEmails] = useState(inicial.emailsRh.join("\n"));
   const [emp, setEmp] = useState({ razaoSocial: inicial.razaoSocial, cnpj: inicial.cnpj, endereco: inicial.endereco, cidade: inicial.cidade });
@@ -59,8 +71,9 @@ export default function ConfigClient({ inicial, usuarios, links, origem }: { ini
   const [copiado, setCopiado] = useState<string | null>(null);
   const urlLink = (l: LinkExterno) => `${origem}/solicitar/${l.token}`;
 
-  async function alterarLink(l: LinkExterno, corpo: { novoToken?: boolean; ativo?: boolean }) {
-    if (corpo.novoToken && !confirm(`Gerar um link novo para ${l.nome}? O link atual para de funcionar e você vai precisar mandar o novo para eles.`)) return;
+  async function alterarLink(l: LinkExterno, corpo: { novoToken?: boolean; ativo?: boolean; clientes?: string[] }) {
+    if (corpo.novoToken && !confirm("Gerar um link novo? O link atual para de funcionar e você vai precisar mandar o novo para os clientes.")) return;
+    if (corpo.clientes && corpo.clientes.length === 0) return setErro("Deixe pelo menos um cliente marcado no link externo.");
     setErro(null);
     setOcupado(true);
     const res = await fetch("/api/rescisoes/links", {
@@ -139,16 +152,16 @@ export default function ConfigClient({ inicial, usuarios, links, origem }: { ini
 
       <section className={`${card} p-5 space-y-4`}>
         <div>
-          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Links externos de solicitação</h2>
+          <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">Link externo de solicitação</h2>
           <p className="text-[13px] text-slate-500">
-            Para clientes sem login no portal: quem tem o link abre a solicitação (busca só os funcionários daquele cliente) e recebe a confirmação por e-mail. As etapas seguintes ficam todas com o RH.
+            Para clientes sem login no portal: quem tem o link abre a solicitação e recebe a confirmação por e-mail. A busca só mostra funcionários dos clientes marcados. As etapas seguintes ficam todas com o RH.
           </p>
         </div>
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {links.map((l) => (
             <li key={l.id} className="py-3 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex-1 text-sm font-medium text-slate-900 dark:text-slate-100">{l.nome}</div>
+                <div className="flex-1 text-sm font-medium text-slate-900 dark:text-slate-100">Clientes atendidos pelo link</div>
                 <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${l.ativo ? pill.ok : pill.neutro}`}>{l.ativo ? "Ativo" : "Desativado"}</span>
                 <button onClick={() => alterarLink(l, { novoToken: true })} disabled={ocupado} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
                   Gerar novo link
@@ -156,6 +169,21 @@ export default function ConfigClient({ inicial, usuarios, links, origem }: { ini
                 <button onClick={() => alterarLink(l, { ativo: !l.ativo })} disabled={ocupado} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
                   {l.ativo ? "Desativar" : "Reativar"}
                 </button>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {clientes.map((c) => (
+                  <label key={c} className="inline-flex items-center gap-2 text-[13px] text-slate-700 dark:text-slate-200">
+                    <input
+                      type="checkbox"
+                      disabled={ocupado}
+                      checked={l.clientes.includes(c)}
+                      onChange={(e) =>
+                        alterarLink(l, { clientes: e.target.checked ? [...l.clientes, c] : l.clientes.filter((x) => x !== c) })
+                      }
+                    />
+                    {c}
+                  </label>
+                ))}
               </div>
               <div className="flex gap-2">
                 <input readOnly className="input flex-1 font-mono text-[12px]" value={urlLink(l)} onFocus={(e) => e.target.select()} />

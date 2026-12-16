@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { excedeuLimite, ipDe, linkPorToken } from "@/lib/rescisoes/link-publico";
+import { excedeuLimite, filtroClientes, ipDe, linkPorToken } from "@/lib/rescisoes/link-publico";
 import {
   AVISO_LABEL,
   DEVOLUCAO_ITENS,
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
     .select("id, nome, codigo, cargo, obra, setor, cliente_razao_social, admissao, empresa_id")
     .eq("id", b.funcionarioId)
     .eq("status", "ATIVO")
-    .ilike("cliente_razao_social", `${link.cliente_prefixo}%`)
+    .or(filtroClientes(link))
     .maybeSingle();
   if (!f) return NextResponse.json({ error: "Funcionário não encontrado ou inativo." }, { status: 404 });
 
@@ -118,7 +118,7 @@ export async function POST(req: NextRequest) {
     user_id: null,
     user_nome: nome,
     papel: "obra",
-    acao: `abriu a solicitação pelo link ${link.nome}`,
+    acao: "abriu a solicitação pelo link externo",
     mensagem: `E-mail para contato: ${email}`,
   });
 
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
     id: r.id,
     funcionario: f.nome,
     obra,
-    titulo: `Nova solicitação pelo link ${link.nome}`,
+    titulo: "Nova solicitação pelo link externo",
     texto: `${nome} (${email}) abriu uma rescisão (${tipoInfo(r.tipo).label}, dispensa em ${fmtData(r.data_desligamento)}). O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}. Todas as etapas ficam com o RH.`,
     mensagem: [motivo && `Motivo: ${motivo}`, observacoes && `Observações: ${observacoes}`].filter(Boolean).join("\n") || null,
   });

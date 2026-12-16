@@ -6,9 +6,9 @@ import { btnPrimario, card, label } from "@/app/(rescisoes)/rescisoes/ui";
 
 type Linha = { tipo: "beneficio" | "desconto"; descricao: string; valor: string };
 
-type Func = { id: string; nome: string; cargo: string | null; obra: string | null };
+type Func = { id: string; nome: string; cargo: string | null; obra: string | null; cliente?: string | null };
 
-export default function FormularioExterno({ token, cliente }: { token: string; cliente: string }) {
+export default function FormularioExterno({ token }: { token: string }) {
   const [func, setFunc] = useState<Func | null>(null);
   const [busca, setBusca] = useState("");
   const [resultados, setResultados] = useState<Func[]>([]);
@@ -129,7 +129,7 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Nova solicitação de rescisão</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Obras {cliente}. Preencha os dados da dispensa; o RH da AGOS cuida do resto (aviso, exame demissional, cálculo, pagamento e assinaturas).
+          Preencha os dados da dispensa; o RH da AGOS cuida do resto (aviso, exame demissional, cálculo, pagamento e assinaturas).
         </p>
       </div>
 
@@ -142,6 +142,7 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
                 <div className="font-medium text-slate-900 dark:text-slate-100">{func.nome}</div>
                 <div className="text-[13px] text-slate-500">
                   {func.cargo ?? "—"} · {func.obra ?? "—"}
+                  {func.cliente ? ` · ${func.cliente}` : ""}
                 </div>
               </div>
               <button onClick={() => setFunc(null)} className="text-[13px] text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
@@ -177,6 +178,7 @@ export default function FormularioExterno({ token, cliente }: { token: string; c
                       <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{r.nome}</div>
                       <div className="text-[12px] text-slate-500">
                         {r.cargo ?? "—"} · {r.obra ?? "—"}
+                        {r.cliente ? ` · ${r.cliente}` : ""}
                       </div>
                     </button>
                   ))}

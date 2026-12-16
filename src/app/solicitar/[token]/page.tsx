@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Formulário externo (sem login) para clientes sem usuário no portal, como as
-// obras da Geosonda. O token do link é validado aqui e de novo em cada API.
+// Formulário externo (sem login) para clientes sem usuário no portal, como
+// Geosonda e Fundac. O token do link é validado aqui e de novo em cada API.
 export default async function SolicitarPage(props: { params: Promise<{ token: string }> }) {
   const { token } = await props.params;
   const link = await linkPorToken(createAdminClient(), token);
@@ -28,7 +28,7 @@ export default async function SolicitarPage(props: { params: Promise<{ token: st
       </header>
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
         {link ? (
-          <FormularioExterno token={token} cliente={link.nome} />
+          <FormularioExterno token={token} />
         ) : (
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Link inválido ou desativado</h1>

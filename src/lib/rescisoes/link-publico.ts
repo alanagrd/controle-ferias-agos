@@ -5,30 +5,42 @@ import { randomBytes } from "node:crypto";
 import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type LinkExterno = { id: string; nome: string; cliente_prefixo: string };
+/** Um link serve vários clientes (ex.: Geosonda e Fundac): `clientes` são os
+ *  começos da razão social do cliente no cadastro de funcionários. */
+export type LinkExterno = { id: string; nome: string; clientes: string[] };
 
 export async function linkPorToken(admin: SupabaseClient, token: string | null | undefined): Promise<LinkExterno | null> {
   const t = (token ?? "").trim();
   if (!/^[a-z0-9-]{8,80}$/.test(t)) return null;
   const { data } = await admin
     .from("rescisao_links")
-    .select("id, nome, cliente_prefixo")
+    .select("id, nome, clientes")
     .eq("token", t)
     .eq("ativo", true)
     .maybeSingle();
-  return (data as LinkExterno | null) ?? null;
+  const link = data as LinkExterno | null;
+  return link && link.clientes?.length ? link : null;
+}
+
+/** Filtro do PostgREST: cliente começa com algum dos prefixos do link. */
+export function filtroClientes(link: LinkExterno): string {
+  return link.clientes
+    .map((c) => c.replace(/[^A-Za-z0-9 À-ú.&-]/g, "").trim())
+    .filter(Boolean)
+    .map((c) => `cliente_razao_social.ilike."${c}%"`)
+    .join(",");
 }
 
 // Sem letras/números que se confundem (0/o, 1/l/i).
 const ALFABETO = "23456789abcdefghjkmnpqrstuvwxyz";
 
-/** Token legível: "geosonda-7k3m9x". O nome ajuda quem recebe; o código
- *  aleatório impede adivinhar o link (e as buscas têm limite por IP). */
-export function gerarToken(idLink: string): string {
-  const bytes = randomBytes(6);
+/** Código curto e sem nome de cliente ("k7m3p9xq"): o código aleatório
+ *  impede adivinhar o link (e as buscas têm limite por IP). */
+export function gerarToken(): string {
+  const bytes = randomBytes(8);
   let cod = "";
   for (const b of bytes) cod += ALFABETO[b % ALFABETO.length];
-  return `${idLink}-${cod}`;
+  return cod;
 }
 
 export function ipDe(req: NextRequest): string {

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { excedeuLimite, ipDe, linkPorToken, termoBusca } from "@/lib/rescisoes/link-publico";
+import { excedeuLimite, filtroClientes, ipDe, linkPorToken, termoBusca } from "@/lib/rescisoes/link-publico";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Busca de funcionário do formulário externo: só ativos do cliente do link,
+/** Busca de funcionário do formulário externo: só ativos dos clientes do link,
  *  a partir de 3 letras, no máximo 8 resultados, sem CPF/matrícula. */
 export async function GET(req: NextRequest) {
   const admin = createAdminClient();
@@ -19,13 +19,19 @@ export async function GET(req: NextRequest) {
 
   const { data } = await admin
     .from("rh_funcionarios")
-    .select("id, nome, cargo, obra, setor")
+    .select("id, nome, cargo, obra, setor, cliente_razao_social")
     .eq("status", "ATIVO")
-    .ilike("cliente_razao_social", `${link.cliente_prefixo}%`)
+    .or(filtroClientes(link))
     .ilike("nome", `%${q}%`)
     .order("nome")
     .limit(8);
   return NextResponse.json({
-    resultados: (data ?? []).map((f) => ({ id: f.id, nome: f.nome, cargo: f.cargo, obra: f.obra || f.setor || null })),
+    resultados: (data ?? []).map((f) => ({
+      id: f.id,
+      nome: f.nome,
+      cargo: f.cargo,
+      obra: f.obra || f.setor || null,
+      cliente: (f.cliente_razao_social ?? "").split(/[\s-]+/)[0] || null,
+    })),
   });
 }
