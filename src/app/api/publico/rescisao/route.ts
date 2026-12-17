@@ -6,7 +6,7 @@ import {
   DEVOLUCAO_ITENS,
   HORAS_CAMPOS,
   TIPOS,
-  calcPrazoPagamento,
+  datasSolicitacao,
   etapaInicial,
   fmtData,
   fmtHoras,
@@ -29,6 +29,7 @@ type Corpo = {
   tipo?: string;
   avisoPrevio?: string;
   dataDesligamento?: string;
+  dataTelegrama?: string;
   motivo?: string;
   observacoes?: string;
   horas?: Record<string, unknown>;
@@ -43,7 +44,21 @@ const txt = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 /** Abre uma solicitação pelo formulário externo (sem login). */
 export async function POST(req: NextRequest) {
   const admin = createAdminClient();
-  const b = ((await req.json().catch(() => null)) ?? {}) as Corpo;
+  // JSON, ou multipart (campo "dados" em JSON + arquivo "telegrama" no abandono).
+  let b: Corpo = {};
+  let telegrama: File | null = null;
+  if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+    const form = await req.formData().catch(() => null);
+    try {
+      b = JSON.parse(String(form?.get("dados") ?? "{}")) as Corpo;
+    } catch {
+      b = {};
+    }
+    const arq = form?.get("telegrama");
+    if (arq instanceof File && arq.size > 0) telegrama = arq;
+  } else {
+    b = ((await req.json().catch(() => null)) ?? {}) as Corpo;
+  }
   const link = await linkPorToken(admin, b.token);
   if (!link) return NextResponse.json({ error: "Link inválido ou desativado. Peça um link novo ao RH da AGOS." }, { status: 404 });
   if (await excedeuLimite(admin, ipDe(req), "envio", 10, 60))
@@ -57,7 +72,15 @@ export async function POST(req: NextRequest) {
   if (!TIPOS.some((t) => t.id === b.tipo)) return NextResponse.json({ error: "Escolha o tipo de desligamento." }, { status: 400 });
   if (!["indenizado", "trabalhado", "nao_se_aplica"].includes(b.avisoPrevio ?? ""))
     return NextResponse.json({ error: "Escolha o aviso prévio." }, { status: 400 });
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.dataDesligamento ?? "")) return NextResponse.json({ error: "Informe a data da dispensa." }, { status: 400 });
+  const datas = datasSolicitacao(b);
+  if ("erro" in datas) return NextResponse.json({ error: datas.erro }, { status: 400 });
+  if (b.tipo === "abandono") {
+    if (!telegrama) return NextResponse.json({ error: "Anexe o comprovante do telegrama enviado." }, { status: 400 });
+    if (telegrama.size > 4 * 1024 * 1024)
+      return NextResponse.json({ error: "O arquivo do telegrama passou de 4 MB. Envie uma foto ou um PDF menor." }, { status: 400 });
+    if (!/^(application\/pdf|image\/)/.test(telegrama.type))
+      return NextResponse.json({ error: "O telegrama deve ser PDF ou foto." }, { status: 400 });
+  }
   if (b.tipo === "justa_causa" && !motivo) return NextResponse.json({ error: "Na justa causa, descreva o motivo." }, { status: 400 });
   if (nome.length < 3) return NextResponse.json({ error: "Informe o seu nome." }, { status: 400 });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: "Informe um e-mail válido para receber a confirmação." }, { status: 400 });
@@ -95,13 +118,12 @@ export async function POST(req: NextRequest) {
       empresa_id: f.empresa_id,
       tipo: b.tipo,
       aviso_previo: b.avisoPrevio,
-      data_desligamento: b.dataDesligamento,
+      ...datas,
       motivo: motivo || null,
       horas,
       itens,
       devolucao,
       observacoes: observacoes || null,
-      prazo_pagamento: calcPrazoPagamento(b.dataDesligamento!),
       solicitante_id: null,
       solicitante_nome: nome,
       solicitante_email: email,
@@ -112,6 +134,25 @@ export async function POST(req: NextRequest) {
     .single();
   if (error || !nova) return NextResponse.json({ error: "Não foi possível salvar. Tente de novo." }, { status: 500 });
   const r = nova as RescisaoRow;
+
+  if (telegrama) {
+    const nomeArq = (telegrama.name || "telegrama").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-80);
+    const path = `${r.id}/aviso/${Date.now()}_${nomeArq}`;
+    const up = await admin.storage
+      .from("rescisoes")
+      .upload(path, new Uint8Array(await telegrama.arrayBuffer()), { contentType: telegrama.type || "application/octet-stream" });
+    if (!up.error)
+      await admin.from("rescisao_documentos").insert({
+        rescisao_id: r.id,
+        tipo: "aviso",
+        versao: 1,
+        storage_path: path,
+        nome_arquivo: telegrama.name || "telegrama",
+        tamanho: telegrama.size,
+        enviado_por: null,
+        enviado_por_nome: nome,
+      });
+  }
 
   await admin.from("rescisao_eventos").insert({
     rescisao_id: r.id,
@@ -127,8 +168,15 @@ export async function POST(req: NextRequest) {
     ["Obra", obra ?? "—"],
     ["Tipo", tipoInfo(r.tipo).label],
     ["Aviso prévio", AVISO_LABEL[r.aviso_previo as AvisoPrevio]],
-    ["Data da dispensa", fmtData(r.data_desligamento)],
-    ["Pagamento previsto", fmtPagamento(r.prazo_pagamento)],
+    ...((r.tipo === "abandono"
+      ? [
+          ["Telegrama enviado em", fmtData(r.data_telegrama)],
+          ["Abandono a partir de", `${fmtData(r.data_desligamento)} (30 dias do telegrama)`],
+        ]
+      : [
+          ["Data da dispensa", fmtData(r.data_desligamento)],
+          ["Pagamento previsto", fmtPagamento(r.prazo_pagamento)],
+        ]) as [string, string][]),
     ...(motivo ? ([["Motivo", motivo]] as [string, string][]) : []),
     ...HORAS_CAMPOS.filter((h) => horas[h.key]).map((h) => [h.label, fmtHoras(horas[h.key])] as [string, string]),
     ...itens.map((i) => [i.tipo === "beneficio" ? "Benefício" : "Desconto", `${i.descricao || "—"} · ${fmtMoeda(i.valor)}`] as [string, string]),
@@ -143,10 +191,18 @@ export async function POST(req: NextRequest) {
     funcionario: f.nome,
     obra,
     titulo: "Nova solicitação pelo link externo",
-    texto: `${nome} (${email}) abriu uma rescisão (${tipoInfo(r.tipo).label}, dispensa em ${fmtData(r.data_desligamento)}). O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}. Todas as etapas ficam com o RH.`,
+    texto:
+      r.tipo === "abandono"
+        ? `${nome} (${email}) abriu um abandono de emprego. Telegrama enviado em ${fmtData(r.data_telegrama)}; o abandono pode ser confirmado a partir de ${fmtData(r.data_desligamento)}. Todas as etapas ficam com o RH.`
+        : `${nome} (${email}) abriu uma rescisão (${tipoInfo(r.tipo).label}, dispensa em ${fmtData(r.data_desligamento)}). O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}. Todas as etapas ficam com o RH.`,
     mensagem: [motivo && `Motivo: ${motivo}`, observacoes && `Observações: ${observacoes}`].filter(Boolean).join("\n") || null,
   });
   await Promise.all([enviarEmail([email], conf.assunto, conf.html), enviarEmail(await emailsRh(admin), rh.assunto, rh.html)]);
 
-  return NextResponse.json({ ok: true, funcionario: f.nome, pagamento: fmtPagamento(r.prazo_pagamento) });
+  return NextResponse.json({
+    ok: true,
+    funcionario: f.nome,
+    pagamento: fmtPagamento(r.prazo_pagamento),
+    abandonoEm: r.tipo === "abandono" ? fmtData(r.data_desligamento) : null,
+  });
 }

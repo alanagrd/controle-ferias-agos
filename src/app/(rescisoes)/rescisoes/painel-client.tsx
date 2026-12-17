@@ -32,6 +32,7 @@ export type LinhaPainel = Pick<
   | "prazo_conferencia"
   | "solicitante_nome"
   | "origem"
+  | "data_telegrama"
   | "criado_em"
   | "concluida_em"
   | "atualizado_em"
@@ -44,6 +45,7 @@ type Filtro = "obra" | "rh" | "ass" | "alt" | "pg" | "risco" | null;
 function dataPrazo(r: LinhaPainel): string | null {
   if (r.etapa === "concluida") return r.concluida_em?.slice(0, 10) ?? null;
   if (r.etapa === "cancelada") return null;
+  if (r.etapa === "aguardando_abandono") return r.data_desligamento; // previsão: telegrama + 30
   return r.prazo_pagamento ? pagamentoPrevisto(r.prazo_pagamento) : null;
 }
 
@@ -212,7 +214,13 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     </div>
                   </td>
                   <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">{tipoInfo(r.tipo).label}</td>
-                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">{fmtData(r.data_desligamento)}</td>
+                  <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap tabular-nums">
+                    {r.etapa === "aguardando_abandono" ? (
+                      <span title="Prevista: 30 dias do telegrama">prev. {fmtData(r.data_desligamento)}</span>
+                    ) : (
+                      fmtData(r.data_desligamento)
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{ETAPAS[r.etapa].label}</td>
                   <td className="px-4 py-3">
                     {quem ? (

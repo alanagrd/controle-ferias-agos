@@ -6,6 +6,11 @@ import {
   fmtDataHora,
   fmtPagamento,
   quemAgora,
+  calcPrazoPagamento,
+  dataAbandono,
+  fmtData,
+  hojeBrasilia,
+  isoData,
   asoDispensado,
   etapaInicial,
   DOC_LABEL,
@@ -165,9 +170,28 @@ export const TRANSICOES: Record<string, Transicao> = {
     titulo: "Rescisão concluída",
     texto: "Todos os documentos foram anexados e a rescisão está concluída.",
   },
+  confirmar_abandono: {
+    de: ["aguardando_abandono"],
+    para: "calculo_rh",
+    papel: "rh",
+    evento: "confirmou o abandono de emprego",
+    titulo: "Abandono de emprego confirmado",
+    texto: "Passaram os 30 dias do telegrama sem retorno. A dispensa foi registrada e a rescisão segue para o cálculo.",
+  },
+  funcionario_retornou: {
+    de: ["aguardando_abandono"],
+    para: "cancelada",
+    papel: "obra",
+    evento: "informou que o funcionário voltou ao trabalho",
+    titulo: "Funcionário voltou ao trabalho",
+    texto: "O funcionário retornou antes dos 30 dias. O processo de abandono foi encerrado.",
+    exigeMensagem: true,
+    avisar: true,
+  },
   cancelar: {
     de: [
       "analise_rh",
+      "aguardando_abandono",
       "pendencia_obra",
       "documentos_obra",
       "calculo_rh",
@@ -262,6 +286,16 @@ export async function executarAcao(
     texto = `O RH anexou o TRCT. Confira os valores e aprove ou peça alteração até ${fmtDataHora(prazo.toISOString())}.`;
     if (resc.prazo_pagamento)
       texto += ` O pagamento deve sair até ${fmtPagamento(resc.prazo_pagamento)}, por isso o prazo não pode passar disso.`;
+  }
+  if (acao === "confirmar_abandono") {
+    if (!resc.data_telegrama) return { erro: "Informe a data do telegrama antes de confirmar.", status: 400 };
+    const hoje = isoData(hojeBrasilia());
+    const libera = dataAbandono(resc.data_telegrama);
+    if (hoje < libera) return { erro: `O abandono só pode ser confirmado a partir de ${fmtData(libera)} (30 dias do telegrama).`, status: 409 };
+    upd.data_desligamento = hoje;
+    upd.prazo_pagamento = calcPrazoPagamento(hoje);
+    upd.responsavel_rh_id = s.userId;
+    upd.responsavel_rh_nome = s.nome;
   }
   if (acao === "aprovar_conferencia" || acao === "pedir_alteracao") upd.prazo_conferencia = null;
   if (acao === "concluir") upd.concluida_em = new Date().toISOString();

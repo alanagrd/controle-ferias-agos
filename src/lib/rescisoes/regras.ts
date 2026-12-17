@@ -7,13 +7,15 @@ export type TipoRescisao =
   | "termino_experiencia"
   | "obra_certa"
   | "acordo"
-  | "justa_causa";
+  | "justa_causa"
+  | "abandono";
 
 export type AvisoPrevio = "indenizado" | "trabalhado" | "nao_se_aplica";
 
 export type Etapa =
   | "analise_rh"
   | "pendencia_obra"
+  | "aguardando_abandono"
   | "documentos_obra"
   | "calculo_rh"
   | "conferencia_obra"
@@ -86,7 +88,40 @@ export const TIPOS: {
     docInicial: "Comunicado de justa causa assinado",
     gerado: true,
   },
+  {
+    id: "abandono",
+    label: "Abandono de emprego",
+    sub: "Telegrama + 30 dias sem retorno",
+    // No abandono, o documento inicial é o comprovante do telegrama enviado.
+    docInicial: "Telegrama enviado",
+    gerado: false,
+  },
 ];
+
+/** Dias de espera, contados da data do telegrama, para dar o abandono. */
+export const DIAS_ABANDONO = 30;
+
+/** Datas gravadas ao abrir/editar a solicitação. No abandono, a dispensa
+ *  ainda não existe: fica prevista para telegrama + 30 e o D+10 só começa
+ *  quando o RH confirmar o abandono. */
+export function datasSolicitacao(b: { tipo?: string; dataDesligamento?: string; dataTelegrama?: string }):
+  | { erro: string }
+  | { data_desligamento: string; data_telegrama: string | null; prazo_pagamento: string | null } {
+  const ok = (v?: string) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? "");
+  if (b.tipo === "abandono") {
+    if (!ok(b.dataTelegrama)) return { erro: "Informe a data de envio do telegrama." };
+    return { data_desligamento: dataAbandono(b.dataTelegrama!), data_telegrama: b.dataTelegrama!, prazo_pagamento: null };
+  }
+  if (!ok(b.dataDesligamento)) return { erro: "Informe a data da dispensa." };
+  return { data_desligamento: b.dataDesligamento!, data_telegrama: null, prazo_pagamento: calcPrazoPagamento(b.dataDesligamento!) };
+}
+
+/** Data a partir da qual o abandono pode ser confirmado (telegrama + 30). */
+export function dataAbandono(dataTelegrama: string): string {
+  const d = parseData(dataTelegrama);
+  d.setDate(d.getDate() + DIAS_ABANDONO);
+  return isoData(d);
+}
 
 export function tipoInfo(t: string) {
   return TIPOS.find((x) => x.id === t) ?? TIPOS[0];
@@ -100,7 +135,7 @@ export function temSeguro(t: string): boolean {
 /** Tipos que não têm aviso prévio indenizado/trabalhado: o formulário já
  *  marca "Não se aplica" ao escolher. */
 export function semAvisoPrevio(t: string): boolean {
-  return ["pedido_demissao", "termino_experiencia", "obra_certa", "justa_causa"].includes(t);
+  return ["pedido_demissao", "termino_experiencia", "obra_certa", "justa_causa", "abandono"].includes(t);
 }
 
 export const AVISO_LABEL: Record<AvisoPrevio, string> = {
@@ -115,6 +150,7 @@ export const ETAPAS: Record<
 > = {
   analise_rh: { label: "Análise do RH", quem: "rh", ordem: 1 },
   pendencia_obra: { label: "Pendência na solicitação", quem: "obra", ordem: 1 },
+  aguardando_abandono: { label: "Aguardando 30 dias (abandono)", quem: "rh", ordem: 2 },
   documentos_obra: { label: "Aviso assinado", quem: "obra", ordem: 2 },
   calculo_rh: { label: "Cálculo e TRCT", quem: "rh", ordem: 3 },
   conferencia_obra: { label: "Conferência da obra", quem: "obra", ordem: 4 },
@@ -137,12 +173,13 @@ export function quemAgora(r: { etapa: Etapa; origem?: string | null }): "rh" | "
  *  entregar os documentos; depois disso o RH já calculou e só ele exclui. */
 export function podeExcluir(etapa: Etapa, papel: "rh" | "obra"): boolean {
   if (papel === "rh") return etapa !== "concluida";
-  return etapa === "analise_rh" || etapa === "pendencia_obra" || etapa === "documentos_obra";
+  return etapa === "analise_rh" || etapa === "pendencia_obra" || etapa === "documentos_obra" || etapa === "aguardando_abandono";
 }
 
 /** Etapa em que a solicitação nasce: a própria obra confere e já segue
  *  para colher a assinatura do aviso. Sem documento inicial, vai direto ao RH. */
 export function etapaInicial(tipo: string): Etapa {
+  if (tipo === "abandono") return "aguardando_abandono";
   return tipoInfo(tipo).docInicial ? "documentos_obra" : "calculo_rh";
 }
 
@@ -150,12 +187,16 @@ export function etapaInicial(tipo: string): Etapa {
 export function passos(tipo: string) {
   return [
     { label: "Solicitação", ordem: 1 },
-    ...(tipoInfo(tipo).docInicial ? [{ label: "Aviso assinado", ordem: 2 }] : []),
+    ...(tipo === "abandono"
+      ? [{ label: "Telegrama e 30 dias", ordem: 2 }]
+      : tipoInfo(tipo).docInicial
+        ? [{ label: "Aviso assinado", ordem: 2 }]
+        : []),
     { label: "Cálculo e TRCT", ordem: 3 },
     { label: "Conferência da obra", ordem: 4 },
     { label: "Pagamento", ordem: 5 },
     { label: "Assinatura final", ordem: 6 },
-    { label: temSeguro(tipo) ? "ASO, FGTS e seguro" : "ASO e FGTS", ordem: 7 },
+    { label: temSeguro(tipo) ? "ASO, FGTS e seguro" : tipo === "abandono" ? "FGTS" : "ASO e FGTS", ordem: 7 },
   ];
 }
 
@@ -205,6 +246,8 @@ export type StatusDoc = "ok" | "pendente" | "futuro" | "na";
 export function docAplica(doc: DocTipo, tipo: string): boolean {
   if (doc === "aviso") return !!tipoInfo(tipo).docInicial;
   if (doc === "seguro_desemprego") return temSeguro(tipo);
+  // Abandono: o funcionário não aparece, não há exame demissional.
+  if (doc === "aso") return tipo !== "abandono";
   return true;
 }
 
@@ -236,6 +279,7 @@ export function statusDoc(
 export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false): DocTipo[] {
   switch (etapa) {
     case "documentos_obra":
+    case "aguardando_abandono":
       return docAplica("aviso", tipo) ? ["aviso"] : [];
     case "calculo_rh":
     case "ajuste_rh":
@@ -246,7 +290,7 @@ export function exigidosParaAvancar(etapa: Etapa, tipo: string, semAso = false):
       return ["docs_assinados"];
     case "finalizacao_rh": {
       // ASO e extrato do FGTS só são cobrados no fim, para não travar o andamento.
-      const l: DocTipo[] = semAso ? [] : ["aso"];
+      const l: DocTipo[] = semAso || !docAplica("aso", tipo) ? [] : ["aso"];
       l.push("extrato_fgts");
       if (temSeguro(tipo)) l.push("seguro_desemprego");
       return l;
@@ -378,7 +422,7 @@ export function fmtPagamento(prazoPagamento: string | null | undefined, comAviso
 }
 
 /** Data de hoje no fuso de Brasília (o servidor roda em UTC). */
-function hojeBrasilia(agora = new Date()): Date {
+export function hojeBrasilia(agora = new Date()): Date {
   const [y, m, d] = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).split("-").map(Number);
   return new Date(y, m - 1, d);
 }
@@ -445,6 +489,7 @@ export type RescisaoRow = {
   solicitante_nome: string | null;
   solicitante_email: string | null;
   origem: "portal" | "link";
+  data_telegrama: string | null;
   responsavel_rh_nome: string | null;
   criado_em: string;
   atualizado_em: string;
@@ -475,10 +520,18 @@ export type EventoRow = {
 };
 
 /** Situação de prazo para destacar no painel. */
-export function alertaPrazo(r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia">): {
+export function alertaPrazo(
+  r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia"> & { data_telegrama?: string | null }
+): {
   texto: string;
   nivel: "ok" | "atencao" | "risco" | "neutro";
 } {
+  if (r.etapa === "aguardando_abandono") {
+    if (!r.data_telegrama) return { texto: "Falta a data do telegrama", nivel: "atencao" };
+    const dias = diasAte(dataAbandono(r.data_telegrama));
+    if (dias <= 0) return { texto: "Confirmar abandono", nivel: "risco" };
+    return { texto: `Abandono em ${dias} dia${dias === 1 ? "" : "s"}`, nivel: dias <= 3 ? "atencao" : "neutro" };
+  }
   if (r.etapa === "concluida") return { texto: "Concluída", nivel: "neutro" };
   if (r.etapa === "cancelada") return { texto: "Cancelada", nivel: "neutro" };
   if (r.etapa === "conferencia_obra" && r.prazo_conferencia) {

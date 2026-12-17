@@ -5,12 +5,12 @@ import {
   TIPOS,
   etapaInicial,
   type Etapa,
-  calcPrazoPagamento,
+  datasSolicitacao,
   limparLancamentos,
 } from "@/lib/rescisoes/regras";
 import { registrarEvento } from "@/lib/rescisoes/servidor";
 
-const EDITAVEL: Etapa[] = ["analise_rh", "pendencia_obra", "documentos_obra"];
+const EDITAVEL: Etapa[] = ["analise_rh", "pendencia_obra", "documentos_obra", "aguardando_abandono"];
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +21,7 @@ type Corpo = {
   tipo?: string;
   avisoPrevio?: string;
   dataDesligamento?: string;
+  dataTelegrama?: string;
   motivo?: string;
   horas?: Record<string, unknown>;
   itens?: { tipo?: string; descricao?: string; valor?: unknown }[];
@@ -35,7 +36,8 @@ function limpar(b: Corpo) {
 function validar(b: Corpo): string | null {
   if (!TIPOS.some((t) => t.id === b.tipo)) return "Escolha o tipo de desligamento.";
   if (!["indenizado", "trabalhado", "nao_se_aplica"].includes(b.avisoPrevio ?? "")) return "Escolha o aviso prévio.";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.dataDesligamento ?? "")) return "Informe a data da dispensa.";
+  const d = datasSolicitacao(b);
+  if ("erro" in d) return d.erro;
   return null;
 }
 
@@ -77,13 +79,12 @@ export async function POST(req: NextRequest) {
       empresa_id: f.empresa_id,
       tipo: b.tipo,
       aviso_previo: b.avisoPrevio,
-      data_desligamento: b.dataDesligamento,
+      ...(datasSolicitacao(b) as Exclude<ReturnType<typeof datasSolicitacao>, { erro: string }>),
       motivo: b.motivo?.trim() || null,
       horas,
       itens,
       devolucao,
       observacoes: b.observacoes?.trim() || null,
-      prazo_pagamento: calcPrazoPagamento(b.dataDesligamento!),
       solicitante_id: s.userId,
       solicitante_nome: s.nome,
       solicitante_email: s.email,
@@ -108,10 +109,15 @@ export async function PUT(req: NextRequest) {
   if (erro) return NextResponse.json({ error: erro }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: r } = await supabase.from("rescisoes").select("etapa").eq("id", b.id).maybeSingle();
+  const { data: r } = await supabase.from("rescisoes").select("etapa, tipo").eq("id", b.id).maybeSingle();
   if (!r) return NextResponse.json({ error: "Rescisão não encontrada." }, { status: 404 });
   if (!EDITAVEL.includes(r.etapa))
     return NextResponse.json({ error: "Depois que o aviso é enviado ao RH, a solicitação não pode mais ser editada." }, { status: 409 });
+  if ((r.tipo === "abandono") !== (b.tipo === "abandono"))
+    return NextResponse.json(
+      { error: "Não dá para trocar de/para abandono de emprego na edição: exclua esta solicitação e abra outra." },
+      { status: 409 }
+    );
 
   const { horas, itens, devolucao } = limpar(b);
   const { error } = await supabase
@@ -119,8 +125,7 @@ export async function PUT(req: NextRequest) {
     .update({
       tipo: b.tipo,
       aviso_previo: b.avisoPrevio,
-      data_desligamento: b.dataDesligamento,
-      prazo_pagamento: calcPrazoPagamento(b.dataDesligamento!),
+      ...(datasSolicitacao(b) as Exclude<ReturnType<typeof datasSolicitacao>, { erro: string }>),
       motivo: b.motivo?.trim() || null,
       horas,
       itens,

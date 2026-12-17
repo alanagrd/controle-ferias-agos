@@ -30,6 +30,8 @@ import {
   type RescisaoRow,
   fmtPagamento,
   quemAgora,
+  dataAbandono,
+  diasAte,
 } from "@/lib/rescisoes/regras";
 import { enviarArquivo } from "@/lib/rescisoes/upload-client";
 import { baixarAvisoPdf, nomeDocGerado, type Empregador } from "@/lib/rescisoes/aviso-pdf";
@@ -77,7 +79,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const router = useRouter();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [modal, setModal] = useState<null | "devolver" | "pedir_alteracao" | "cancelar" | "reenviar" | "excluir">(null);
+  const [modal, setModal] = useState<null | "devolver" | "pedir_alteracao" | "cancelar" | "reenviar" | "excluir" | "funcionario_retornou">(null);
   const [msg, setMsg] = useState("");
   const [categoria, setCategoria] = useState(ALTERACAO_CATEGORIAS[0]);
   const [comentario, setComentario] = useState("");
@@ -85,6 +87,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
 
   const etapa = ETAPAS[r.etapa];
   const quem = quemAgora(r);
+  const abandonoLiberado = r.etapa === "aguardando_abandono" && !!r.data_telegrama && diasAte(dataAbandono(r.data_telegrama)) <= 0;
   const info = tipoInfo(r.tipo);
   const prazo = alertaPrazo(r);
   const ativos = docs.filter((d) => d.ativo);
@@ -191,8 +194,14 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
       acoes.includes(acao) ? (
         <button
           key={acao}
-          disabled={!!ocupado || (exigidos.length > 0 && faltam.length > 0 && !["devolver", "cancelar", "pedir_alteracao"].includes(acao))}
-          onClick={() => (["devolver", "pedir_alteracao", "cancelar", "reenviar"].includes(acao) ? setModal(acao as typeof modal) : chamar(acao))}
+          disabled={
+            !!ocupado ||
+            (exigidos.length > 0 && faltam.length > 0 && !["devolver", "cancelar", "pedir_alteracao", "funcionario_retornou"].includes(acao)) ||
+            (acao === "confirmar_abandono" && !abandonoLiberado)
+          }
+          onClick={() =>
+            ["devolver", "pedir_alteracao", "cancelar", "reenviar", "funcionario_retornou"].includes(acao) ? setModal(acao as typeof modal) : chamar(acao)
+          }
           className={primario ? btnPrimario : btnSecundario}
         >
           {ocupado === acao ? "Enviando…" : rotulo}
@@ -204,6 +213,28 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
     let botoes: React.ReactNode[] = [];
 
     switch (r.etapa) {
+      case "aguardando_abandono": {
+        const libera = r.data_telegrama ? dataAbandono(r.data_telegrama) : null;
+        const dias = libera ? diasAte(libera) : null;
+        titulo = abandonoLiberado ? "Passaram os 30 dias: confirmar o abandono" : "Aguardando 30 dias do telegrama";
+        texto = (
+          <>
+            Telegrama enviado em {fmtData(r.data_telegrama)}.{" "}
+            {abandonoLiberado
+              ? "O funcionário não voltou no prazo. Ao confirmar, a dispensa é registrada com a data de hoje e o prazo de pagamento (D+10) começa a contar."
+              : `O abandono pode ser confirmado a partir de ${fmtData(libera)}${dias !== null ? ` (faltam ${dias} dia${dias === 1 ? "" : "s"})` : ""}.`}{" "}
+            Se o funcionário voltar antes, clique em “Funcionário voltou”.
+          </>
+        );
+        botoes = [botao("funcionario_retornou", "Funcionário voltou", false)];
+        botoes.push(
+          <Link key="ed" href={`/rescisoes/${r.id}/editar`} className={btnSecundario}>
+            Editar solicitação
+          </Link>
+        );
+        botoes.push(botao("confirmar_abandono", "Confirmar abandono"));
+        break;
+      }
       case "analise_rh":
         titulo = papel === "rh" ? "Analise a solicitação" : "Aguardando análise do RH";
         texto =
@@ -531,8 +562,12 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {[
                 ["Tipo", info.label],
                 ["Aviso prévio", AVISO_LABEL[r.aviso_previo]],
-                ["Data da dispensa", fmtData(r.data_desligamento)],
-                ["Pagamento previsto", fmtPagamento(r.prazo_pagamento)],
+                ...(r.tipo === "abandono" ? [["Telegrama enviado em", fmtData(r.data_telegrama)]] : []),
+                [
+                  "Data da dispensa",
+                  r.etapa === "aguardando_abandono" ? `prevista para ${fmtData(r.data_desligamento)} (30 dias do telegrama)` : fmtData(r.data_desligamento),
+                ],
+                ["Pagamento previsto", r.etapa === "aguardando_abandono" ? "começa a contar quando o abandono for confirmado" : fmtPagamento(r.prazo_pagamento)],
                 ["Motivo", r.motivo ?? "—"],
                 ["Cliente", r.func_cliente ?? "—"],
                 ["Solicitado por", r.solicitante_nome ?? "—"],
@@ -593,6 +628,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
               {modal === "cancelar" && "Cancelar rescisão"}
               {modal === "reenviar" && "Reenviar ao RH"}
               {modal === "excluir" && "Excluir solicitação"}
+              {modal === "funcionario_retornou" && "O funcionário voltou ao trabalho"}
             </h3>
             {modal === "excluir" && (
               <p className="text-[13.5px] text-slate-600 dark:text-slate-300">
@@ -618,7 +654,15 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
             )}
             <div>
               <label className={label} htmlFor="msg">
-                {modal === "reenviar" ? "Resposta para o RH (opcional)" : modal === "excluir" ? "Motivo (opcional)" : modal === "cancelar" ? "Motivo do cancelamento" : "Descreva"}
+                {modal === "reenviar"
+                  ? "Resposta para o RH (opcional)"
+                  : modal === "excluir"
+                    ? "Motivo (opcional)"
+                    : modal === "cancelar"
+                      ? "Motivo do cancelamento"
+                      : modal === "funcionario_retornou"
+                        ? "Quando ele voltou e o que foi combinado"
+                        : "Descreva"}
               </label>
               <textarea id="msg" autoFocus rows={4} className="input" value={msg} onChange={(e) => setMsg(e.target.value)} />
             </div>
@@ -634,7 +678,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 }
                 className={modal === "excluir" ? "inline-flex items-center justify-center gap-2 rounded-lg bg-[#9B2C2C] hover:bg-[#7f2222] text-white px-4 py-2 text-sm font-medium transition disabled:opacity-50" : btnPrimario}
               >
-                {ocupado ? "Enviando…" : modal === "excluir" ? "Excluir de vez" : modal === "devolver" ? "Devolver para a obra" : modal === "pedir_alteracao" ? "Devolver para o RH" : modal === "cancelar" ? "Cancelar rescisão" : "Reenviar"}
+                {ocupado ? "Enviando…" : modal === "excluir" ? "Excluir de vez" : modal === "devolver" ? "Devolver para a obra" : modal === "pedir_alteracao" ? "Devolver para o RH" : modal === "cancelar" ? "Cancelar rescisão" : modal === "funcionario_retornou" ? "Encerrar o abandono" : "Reenviar"}
               </button>
             </div>
           </div>

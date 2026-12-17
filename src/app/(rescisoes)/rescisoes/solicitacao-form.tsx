@@ -10,6 +10,7 @@ import {
   TIPOS,
   semAvisoPrevio,
   asoDispensado,
+  dataAbandono,
   fmtData,
   temSeguro,
   tipoInfo,
@@ -62,7 +63,9 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
 
   const [tipo, setTipo] = useState<TipoRescisao>(editar?.tipo ?? "sem_justa_causa");
   const [aviso, setAviso] = useState<AvisoPrevio>(editar?.aviso_previo ?? "indenizado");
-  const [data, setData] = useState(editar?.data_desligamento ?? "");
+  // No abandono, a data do formulário é a do envio do telegrama.
+  const [data, setData] = useState((editar?.tipo === "abandono" ? editar.data_telegrama : editar?.data_desligamento) ?? "");
+  const [telegrama, setTelegrama] = useState<File | null>(null);
   const [motivo, setMotivo] = useState(editar?.motivo ?? "");
   const [horas, setHoras] = useState<Record<string, string>>(
     Object.fromEntries(Object.entries(editar?.horas ?? {}).map(([k, v]) => [k, String(v).replace(".", ",")]))
@@ -98,7 +101,9 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
   async function enviar() {
     setErro(null);
     if (!func) return setErro("Escolha o funcionário.");
-    if (!data) return setErro("Informe a data da dispensa.");
+    const abandono = tipo === "abandono";
+    if (!data) return setErro(abandono ? "Informe a data de envio do telegrama." : "Informe a data da dispensa.");
+    if (abandono && !editar && !telegrama) return setErro("Anexe o comprovante do telegrama enviado.");
     if (tipo === "justa_causa" && !motivo.trim())
       return setErro("Na justa causa, descreva o motivo: ele vai impresso no comunicado.");
     setSalvando(true);
@@ -111,7 +116,8 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
           funcionarioId: func.id,
           tipo,
           avisoPrevio: aviso,
-          dataDesligamento: data,
+          dataDesligamento: abandono ? undefined : data,
+          dataTelegrama: abandono ? data : undefined,
           motivo,
           horas,
           itens: linhas,
@@ -127,6 +133,7 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
         }
         throw new Error(j.error ?? "Erro ao enviar.");
       }
+      if (abandono && telegrama) await enviarArquivo(j.id, "aviso", telegrama);
       for (const f of anexos) await enviarArquivo(j.id, "anexo", f);
       router.push(`/rescisoes/${j.id}`);
       router.refresh();
@@ -144,9 +151,11 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
     "TRCT",
     "Comprovante de pagamento",
     "Documentos assinados pelo funcionário",
-    func && data && asoDispensado(func.admissao, data)
-      ? "ASO demissional: dispensado (menos de 3 meses de casa)"
-      : "ASO demissional (pode vir depois)",
+    tipo === "abandono"
+      ? null
+      : func && data && asoDispensado(func.admissao, data)
+        ? "ASO demissional: dispensado (menos de 3 meses de casa)"
+        : "ASO demissional (pode vir depois)",
     "Extrato do FGTS",
     temSeguro(tipo) ? "Guias do seguro-desemprego" : null,
   ].filter(Boolean) as string[];
@@ -270,9 +279,12 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
               </div>
               <div>
                 <label className={label} htmlFor="data">
-                  Data da dispensa
+                  {tipo === "abandono" ? "Data de envio do telegrama" : "Data da dispensa"}
                 </label>
                 <input id="data" type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} />
+                {tipo === "abandono" && data && (
+                  <p className="text-[12px] text-slate-500 mt-1">O abandono pode ser confirmado a partir de {fmtData(dataAbandono(data))} (30 dias).</p>
+                )}
               </div>
             </div>
 
@@ -293,6 +305,22 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
                 }
               />
             </div>
+
+            {!editar && tipo === "abandono" && (
+              <div>
+                <span className={label}>Comprovante do telegrama (obrigatório)</span>
+                <label className="flex flex-col items-center justify-center gap-1 p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 text-center">
+                  <span className="text-sm text-slate-700 dark:text-slate-200">{telegrama ? telegrama.name : "Escolher arquivo"}</span>
+                  <span className="text-[12px] text-slate-400">Comprovante de envio do telegrama. PDF ou foto.</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,image/*"
+                    className="hidden"
+                    onChange={(e) => setTelegrama(e.target.files?.[0] ?? null)}
+                  />
+                </label>
+              </div>
+            )}
 
             {!editar && (
               <div>
@@ -447,12 +475,20 @@ export default function SolicitacaoForm({ editar }: { editar?: RescisaoRow }) {
             <div className={`${card} p-5`}>
               <h3 className="text-[14px] font-semibold text-slate-900 dark:text-slate-100 mb-3">Depois de enviar</h3>
               <ol className="space-y-2.5">
-                {[
-                  "O sistema gera o aviso com os dados do funcionário para você baixar.",
-                  "Você colhe a assinatura e anexa o aviso assinado. O RH começa o cálculo.",
-                  "O RH faz a rescisão e você confere antes do pagamento.",
-                  "O ASO pode ser anexado quando sair da clínica; só é cobrado no fim.",
-                ].map((t, i) => (
+                {(tipo === "abandono"
+                  ? [
+                      "O sistema conta 30 dias a partir do telegrama.",
+                      "Se o funcionário voltar antes, clique em “Funcionário voltou” na rescisão.",
+                      "No 30º dia o RH recebe o aviso e confirma o abandono; o prazo de pagamento começa a contar.",
+                      "O RH faz a rescisão e você confere antes do pagamento.",
+                    ]
+                  : [
+                      "O sistema gera o aviso com os dados do funcionário para você baixar.",
+                      "Você colhe a assinatura e anexa o aviso assinado. O RH começa o cálculo.",
+                      "O RH faz a rescisão e você confere antes do pagamento.",
+                      "O ASO pode ser anexado quando sair da clínica; só é cobrado no fim.",
+                    ]
+                ).map((t, i) => (
                   <li key={i} className="flex gap-2.5 text-[13px] text-slate-600 dark:text-slate-300">
                     <span className="w-5 h-5 shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold flex items-center justify-center">{i + 1}</span>
                     {t}

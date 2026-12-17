@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEVOLUCAO_ITENS, HORAS_CAMPOS, TIPOS, semAvisoPrevio, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
+import { reduzirImagem } from "@/lib/rescisoes/upload-client";
+import { DEVOLUCAO_ITENS, HORAS_CAMPOS, TIPOS, dataAbandono, fmtData, semAvisoPrevio, type AvisoPrevio, type TipoRescisao } from "@/lib/rescisoes/regras";
 import { btnPrimario, card, label } from "@/app/(rescisoes)/rescisoes/ui";
 
 type Linha = { tipo: "beneficio" | "desconto"; descricao: string; valor: string };
@@ -18,6 +19,7 @@ export default function FormularioExterno({ token }: { token: string }) {
   const [tipo, setTipo] = useState<TipoRescisao>("sem_justa_causa");
   const [aviso, setAviso] = useState<AvisoPrevio>("indenizado");
   const [data, setData] = useState("");
+  const [telegrama, setTelegrama] = useState<File | null>(null);
   const [motivo, setMotivo] = useState("");
   const [obs, setObs] = useState("");
   const [horas, setHoras] = useState<Record<string, string>>({});
@@ -27,7 +29,7 @@ export default function FormularioExterno({ token }: { token: string }) {
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [feito, setFeito] = useState<{ funcionario: string; pagamento: string; email: string } | null>(null);
+  const [feito, setFeito] = useState<{ funcionario: string; pagamento: string; email: string; abandonoEm: string | null } | null>(null);
 
   useEffect(() => {
     if (func || busca.trim().length < 3) return;
@@ -58,21 +60,21 @@ export default function FormularioExterno({ token }: { token: string }) {
   async function enviar() {
     setErro(null);
     if (!func) return setErro("Escolha o funcionário.");
-    if (!data) return setErro("Informe a data da dispensa.");
+    const abandono = tipo === "abandono";
+    if (!data) return setErro(abandono ? "Informe a data de envio do telegrama." : "Informe a data da dispensa.");
+    if (abandono && !telegrama) return setErro("Anexe o comprovante do telegrama enviado.");
     if (tipo === "justa_causa" && !motivo.trim()) return setErro("Na justa causa, descreva o motivo.");
     if (nome.trim().length < 3) return setErro("Informe o seu nome.");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setErro("Informe um e-mail válido para receber a confirmação.");
     setEnviando(true);
     try {
-      const res = await fetch("/api/publico/rescisao", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const dados = {
           token,
           funcionarioId: func.id,
           tipo,
           avisoPrevio: aviso,
-          dataDesligamento: data,
+          dataDesligamento: abandono ? undefined : data,
+          dataTelegrama: abandono ? data : undefined,
           motivo,
           observacoes: obs,
           horas,
@@ -80,11 +82,19 @@ export default function FormularioExterno({ token }: { token: string }) {
           devolucao,
           nome,
           email,
-        }),
-      });
+      };
+      // No abandono, o comprovante do telegrama vai junto (foto reduzida no navegador).
+      const fd = new FormData();
+      fd.append("dados", JSON.stringify(dados));
+      if (abandono && telegrama) {
+        const arq = telegrama.type.startsWith("image/") ? await reduzirImagem(telegrama) : telegrama;
+        if (arq.size > 4 * 1024 * 1024) throw new Error("O arquivo do telegrama passou de 4 MB. Envie uma foto ou um PDF menor.");
+        fd.append("telegrama", arq);
+      }
+      const res = await fetch("/api/publico/rescisao", { method: "POST", body: fd });
       const j = await res.json();
       if (!res.ok) throw new Error(j.error ?? "Erro ao enviar.");
-      setFeito({ funcionario: j.funcionario, pagamento: j.pagamento, email: email.trim() });
+      setFeito({ funcionario: j.funcionario, pagamento: j.pagamento, email: email.trim(), abandonoEm: j.abandonoEm ?? null });
       window.scrollTo({ top: 0 });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -98,6 +108,7 @@ export default function FormularioExterno({ token }: { token: string }) {
     setFunc(null);
     setBusca("");
     setData("");
+    setTelegrama(null);
     setMotivo("");
     setObs("");
     setHoras({});
@@ -113,7 +124,16 @@ export default function FormularioExterno({ token }: { token: string }) {
         <div className="mx-auto w-11 h-11 rounded-full bg-[#EEF3E2] text-[#4F6B1F] flex items-center justify-center text-xl">✓</div>
         <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Solicitação recebida</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          A rescisão de <strong>{feito.funcionario}</strong> foi enviada ao RH da AGOS. Pagamento previsto até {feito.pagamento}.
+          {feito.abandonoEm ? (
+            <>
+              O abandono de emprego de <strong>{feito.funcionario}</strong> foi registrado. O RH da AGOS confirma a partir de {feito.abandonoEm} (30 dias do
+              telegrama), se o funcionário não voltar. Se ele voltar antes, avise o RH da AGOS.
+            </>
+          ) : (
+            <>
+              A rescisão de <strong>{feito.funcionario}</strong> foi enviada ao RH da AGOS. Pagamento previsto até {feito.pagamento}.
+            </>
+          )}
         </p>
         <p className="text-sm text-slate-500">
           Mandamos a confirmação para <strong>{feito.email}</strong>. A AGOS cuida das próximas etapas; você não precisa fazer mais nada.
@@ -234,11 +254,25 @@ export default function FormularioExterno({ token }: { token: string }) {
           </div>
           <div>
             <label className={label} htmlFor="data">
-              Data da dispensa
+              {tipo === "abandono" ? "Data de envio do telegrama" : "Data da dispensa"}
             </label>
             <input id="data" type="date" className="input" value={data} onChange={(e) => setData(e.target.value)} />
+            {tipo === "abandono" && data && (
+              <p className="text-[12px] text-slate-500 mt-1">O abandono pode ser confirmado a partir de {fmtData(dataAbandono(data))} (30 dias).</p>
+            )}
           </div>
         </div>
+
+        {tipo === "abandono" && (
+          <div>
+            <span className={label}>Comprovante do telegrama (obrigatório)</span>
+            <label className="flex flex-col items-center justify-center gap-1 p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 text-center">
+              <span className="text-sm text-slate-700 dark:text-slate-200">{telegrama ? telegrama.name : "Escolher arquivo"}</span>
+              <span className="text-[12px] text-slate-400">Comprovante de envio do telegrama. PDF ou foto, até 4 MB.</span>
+              <input type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => setTelegrama(e.target.files?.[0] ?? null)} />
+            </label>
+          </div>
+        )}
 
         <div>
           <label className={label} htmlFor="motivo">

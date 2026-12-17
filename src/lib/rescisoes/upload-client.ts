@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 const LIMITE_SERVIDOR = 4 * 1024 * 1024;
 
 /** Foto do celular → JPEG de no máximo 1600 px (algumas centenas de KB). */
-async function reduzirImagem(file: File): Promise<File> {
+export async function reduzirImagem(file: File): Promise<File> {
   try {
     const bmp = await createImageBitmap(file);
     const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
