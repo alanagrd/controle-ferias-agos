@@ -38,7 +38,7 @@ export type LinhaPainel = Pick<
   | "atualizado_em"
 > & { docs: string[] };
 
-type Filtro = "obra" | "rh" | "ass" | "alt" | "pg" | "risco" | null;
+type Filtro = "obra" | "rh" | "tr" | "ass" | "alt" | "pg" | "risco" | null;
 
 /** Data usada para ordenar a coluna Prazo: pagamento previsto (ou a data
  *  de conclusão, nas encerradas). */
@@ -56,6 +56,7 @@ function emRisco(r: LinhaPainel) {
 const CARTOES: { id: Exclude<Filtro, null>; label: string; sub: string; cor: string; teste: (r: LinhaPainel) => boolean }[] = [
   { id: "obra", label: "Aguardando obra", sub: "avisos, conferência e assinaturas", cor: "#E8A33D", teste: (r) => quemAgora(r) === "obra" },
   { id: "rh", label: "Aguardando RH", sub: "análise e processamento", cor: "#4C7BC0", teste: (r) => quemAgora(r) === "rh" },
+  { id: "tr", label: "Sem TRCT", sub: "rescisão ainda não calculada", cor: "#4C7BC0", teste: (r) => !r.docs.includes("trct") },
   { id: "ass", label: "Assinaturas pendentes", sub: "aviso ou documentos finais", cor: "#E8A33D", teste: (r) => r.etapa === "documentos_obra" || r.etapa === "assinatura_final" },
   { id: "alt", label: "Alteração pedida", sub: "obra pediu ajuste", cor: "#4C7BC0", teste: (r) => r.etapa === "ajuste_rh" },
   { id: "pg", label: "Sem comprovante", sub: "pagamento não anexado", cor: "#E8A33D", teste: (r) => r.etapa === "pagamento" },
@@ -108,7 +109,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-3">
         {CARTOES.map((c) => {
           const n = andamento.filter(c.teste).length;
           const on = filtro === c.id;
