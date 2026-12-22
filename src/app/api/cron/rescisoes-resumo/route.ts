@@ -17,6 +17,13 @@ export async function GET(req: NextRequest) {
     .from("rescisoes")
     .select("*")
     .not("etapa", "in", "(concluida,cancelada)");
+  const { data: comprovantes } = await admin
+    .from("rescisao_documentos")
+    .select("rescisao_id")
+    .eq("tipo", "comprovante_pagamento")
+    .eq("ativo", true)
+    .in("rescisao_id", (lista ?? []).map((r) => r.id));
+  const comComprovante = new Set((comprovantes ?? []).map((d) => d.rescisao_id));
   const { data: cfg } = await admin.from("rescisao_config").select("emails_rh").eq("id", 1).maybeSingle();
   const emailsRh: string[] = cfg?.emails_rh ?? [];
 
@@ -46,7 +53,7 @@ export async function GET(req: NextRequest) {
 
   for (const r of (lista ?? []) as RescisaoRow[]) {
     const etapa = ETAPAS[r.etapa];
-    const a = alertaPrazo(r);
+    const a = alertaPrazo(r, comComprovante.has(r.id));
     // Abandono ainda contando os 30 dias: não há o que fazer, fica fora do resumo.
     if (r.etapa === "aguardando_abandono" && a.nivel !== "risco") continue;
     const item: Item = {

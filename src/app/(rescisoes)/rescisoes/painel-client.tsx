@@ -8,6 +8,7 @@ import {
   asoDispensado,
   TIPOS,
   alertaPrazo,
+  estaPago,
   fmtData,
   fmtPagamento,
   pagamentoPrevisto,
@@ -40,17 +41,26 @@ export type LinhaPainel = Pick<
 
 type Filtro = "obra" | "rh" | "tr" | "ass" | "alt" | "pg" | "risco" | null;
 
+function pago(r: LinhaPainel) {
+  return estaPago(r.etapa, r.docs.includes("comprovante_pagamento"));
+}
+
+function alerta(r: LinhaPainel) {
+  return alertaPrazo(r, r.docs.includes("comprovante_pagamento"));
+}
+
 /** Data usada para ordenar a coluna Prazo: pagamento previsto (ou a data
  *  de conclusão, nas encerradas). */
 function dataPrazo(r: LinhaPainel): string | null {
   if (r.etapa === "concluida") return r.concluida_em?.slice(0, 10) ?? null;
   if (r.etapa === "cancelada") return null;
   if (r.etapa === "aguardando_abandono") return r.data_desligamento; // previsão: telegrama + 30
+  if (pago(r)) return null; // já paga: vai para o fim da fila
   return r.prazo_pagamento ? pagamentoPrevisto(r.prazo_pagamento) : null;
 }
 
 function emRisco(r: LinhaPainel) {
-  return alertaPrazo(r).nivel === "risco";
+  return alerta(r).nivel === "risco";
 }
 
 const CARTOES: { id: Exclude<Filtro, null>; label: string; sub: string; cor: string; teste: (r: LinhaPainel) => boolean }[] = [
@@ -59,7 +69,7 @@ const CARTOES: { id: Exclude<Filtro, null>; label: string; sub: string; cor: str
   { id: "tr", label: "Sem TRCT", sub: "rescisão ainda não calculada", cor: "#4C7BC0", teste: (r) => !r.docs.includes("trct") },
   { id: "ass", label: "Assinaturas pendentes", sub: "aviso ou documentos finais", cor: "#E8A33D", teste: (r) => r.etapa === "documentos_obra" || r.etapa === "assinatura_final" },
   { id: "alt", label: "Alteração pedida", sub: "obra pediu ajuste", cor: "#4C7BC0", teste: (r) => r.etapa === "ajuste_rh" },
-  { id: "pg", label: "Sem comprovante", sub: "pagamento não anexado", cor: "#E8A33D", teste: (r) => r.etapa === "pagamento" },
+  { id: "pg", label: "Sem comprovante", sub: "pagamento não anexado", cor: "#E8A33D", teste: (r) => r.etapa === "pagamento" && !pago(r) },
   { id: "risco", label: "Prazo em risco", sub: "pagamento ou conferência", cor: "#C2413B", teste: emRisco },
 ];
 
@@ -199,7 +209,8 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
             )}
             {visiveis.map((r) => {
               const quem = quemAgora(r);
-              const a = alertaPrazo(r);
+              const a = alerta(r);
+              const jaPago = pago(r);
               return (
                 <tr
                   key={r.id}
@@ -222,7 +233,12 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                       fmtData(r.data_desligamento)
                     )}
                   </td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{ETAPAS[r.etapa].label}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-200">
+                    {ETAPAS[r.etapa].label}
+                    {jaPago && (
+                      <span className={`ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide ${pill.ok}`}>PAGO</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     {quem ? (
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill[quem]}`}>
@@ -247,7 +263,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     >
                       {r.etapa === "concluida" ? `Concluída ${fmtData(r.concluida_em)}` : a.texto}
                     </span>
-                    {r.prazo_pagamento && !["concluida", "cancelada"].includes(r.etapa) && (
+                    {r.prazo_pagamento && !jaPago && !["concluida", "cancelada"].includes(r.etapa) && (
                       <div
                         className="text-[12px] text-slate-400 tabular-nums"
                         title={fmtPagamento(r.prazo_pagamento)}

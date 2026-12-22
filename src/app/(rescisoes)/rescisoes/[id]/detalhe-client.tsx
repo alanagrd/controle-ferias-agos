@@ -12,6 +12,7 @@ import {
   ETAPAS,
   HORAS_CAMPOS,
   alertaPrazo,
+  estaPago,
   docAplica,
   exigidosParaAvancar,
   podeExcluir,
@@ -89,9 +90,10 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const quem = quemAgora(r);
   const abandonoLiberado = r.etapa === "aguardando_abandono" && !!r.data_telegrama && diasAte(dataAbandono(r.data_telegrama)) <= 0;
   const info = tipoInfo(r.tipo);
-  const prazo = alertaPrazo(r);
   const ativos = docs.filter((d) => d.ativo);
   const temDoc = (t: DocTipo) => ativos.some((d) => d.tipo === t);
+  const pago = estaPago(r.etapa, temDoc("comprovante_pagamento"));
+  const prazo = alertaPrazo(r, temDoc("comprovante_pagamento"));
   const encerrada = r.etapa === "concluida" || r.etapa === "cancelada";
 
   async function chamar(acao: string, extra?: { mensagem?: string; categoria?: string }) {
@@ -305,9 +307,13 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         botoes = [botao("pedir_alteracao", "Pedir alteração", false), botao("aprovar_conferencia", "Aprovar rescisão")];
         break;
       case "pagamento":
-        titulo = papel === "rh" ? "Pagar e anexar o comprovante" : "Aguardando pagamento";
-        texto = `Pagar até ${fmtPagamento(r.prazo_pagamento)}.`;
-        botoes = [botao("confirmar_pagamento", "Confirmar pagamento")];
+        titulo = pago ? "Rescisão paga" : papel === "rh" ? "Pagar e anexar o comprovante" : "Aguardando pagamento";
+        texto = pago
+          ? papel === "rh"
+            ? "O comprovante já está anexado. Envie para a coleta da assinatura do funcionário."
+            : "O pagamento foi feito. O RH vai liberar os documentos para assinatura."
+          : `Pagar até ${fmtPagamento(r.prazo_pagamento)}.`;
+        botoes = [botao("confirmar_pagamento", pago ? "Seguir para assinatura" : "Confirmar pagamento")];
         break;
       case "assinatura_final":
         titulo = "Colher assinatura nos documentos da rescisão";
@@ -374,6 +380,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
           {r.origem === "link" && (
             <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.neutro}`}>Link externo</span>
           )}
+          {pago && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold tracking-wide ${pill.ok}`}>PAGO</span>}
           {prazo.nivel === "risco" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.risco}`}>{prazo.texto}</span>}
           {r.etapa === "concluida" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.ok}`}>Concluída</span>}
           {r.etapa === "cancelada" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.neutro}`}>Cancelada</span>}

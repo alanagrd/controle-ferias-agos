@@ -519,9 +519,17 @@ export type EventoRow = {
   criado_em: string;
 };
 
+/** Paga assim que o comprovante de pagamento é anexado, mesmo antes de
+ *  alguém avançar a etapa. */
+export function estaPago(etapa: Etapa, temComprovante: boolean): boolean {
+  if (etapa === "cancelada") return false;
+  return temComprovante || ["assinatura_final", "finalizacao_rh", "concluida"].includes(etapa);
+}
+
 /** Situação de prazo para destacar no painel. */
 export function alertaPrazo(
-  r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia"> & { data_telegrama?: string | null }
+  r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia"> & { data_telegrama?: string | null },
+  temComprovante = false
 ): {
   texto: string;
   nivel: "ok" | "atencao" | "risco" | "neutro";
@@ -534,15 +542,15 @@ export function alertaPrazo(
   }
   if (r.etapa === "concluida") return { texto: "Concluída", nivel: "neutro" };
   if (r.etapa === "cancelada") return { texto: "Cancelada", nivel: "neutro" };
+  const pagou = estaPago(r.etapa, temComprovante);
   if (r.etapa === "conferencia_obra" && r.prazo_conferencia) {
     const dias = diasAte(r.prazo_conferencia.slice(0, 10));
     const txt =
       dias < 0 ? "Conferência atrasada" : dias === 0 ? "Conferir hoje" : dias === 1 ? "Conferir até amanhã" : `Conferir até ${fmtData(r.prazo_conferencia)}`;
-    const pg = r.prazo_pagamento ? diasAte(pagamentoPrevisto(r.prazo_pagamento)) : null;
+    const pg = r.prazo_pagamento && !pagou ? diasAte(pagamentoPrevisto(r.prazo_pagamento)) : null;
     const extra = pg === null || pg > 1 ? "" : pg < 0 ? " · pagamento vencido" : pg === 0 ? " · pagamento vence hoje" : " · pagamento vence amanhã";
     return { texto: txt + extra, nivel: dias <= 1 || (pg !== null && pg <= 1) ? "risco" : "atencao" };
   }
-  const pagou = ["assinatura_final", "finalizacao_rh"].includes(r.etapa);
   if (r.prazo_pagamento && !pagou) {
     const dias = diasAte(pagamentoPrevisto(r.prazo_pagamento));
     if (dias < 0) return { texto: `Pagamento vencido há ${-dias} dia${dias === -1 ? "" : "s"}`, nivel: "risco" };
