@@ -13,6 +13,7 @@ import {
   isoData,
   asoDispensado,
   etapaInicial,
+  podeZerar,
   DOC_LABEL,
   type DocTipo,
   type Etapa,
@@ -216,6 +217,47 @@ export function acoesDisponiveis(etapa: Etapa, papel: "rh" | "obra"): string[] {
     .map(([k]) => k);
 }
 
+/** Marca ou desmarca a rescisão como zerada (TRCT sem valor a pagar). Se já
+ *  estava em "Pagamento", segue direto para a assinatura. */
+async function definirZerada(
+  supabase: SupabaseClient,
+  s: SessaoRescisao,
+  id: string,
+  zerada: boolean
+): Promise<{ ok: true } | { erro: string; status: number }> {
+  if (s.papel !== "rh") return { erro: "Esta ação é do RH.", status: 403 };
+  const { data: r } = await supabase.from("rescisoes").select("etapa, zerada").eq("id", id).maybeSingle();
+  if (!r) return { erro: "Rescisão não encontrada.", status: 404 };
+  const etapa = r.etapa as Etapa;
+  if (!podeZerar(etapa) || r.zerada === zerada)
+    return { erro: "A rescisão não está mais nesta situação. Recarregue a página.", status: 409 };
+  if (zerada) {
+    const { data: docs } = await supabase
+      .from("rescisao_documentos")
+      .select("tipo")
+      .eq("rescisao_id", id)
+      .eq("ativo", true)
+      .in("tipo", ["trct", "comprovante_pagamento"]);
+    const tem = new Set((docs ?? []).map((d) => d.tipo));
+    if (!tem.has("trct")) return { erro: "Anexe o TRCT zerado antes de marcar.", status: 400 };
+    if (tem.has("comprovante_pagamento"))
+      return { erro: "Esta rescisão tem comprovante de pagamento anexado. Remova-o antes de marcar como zerada.", status: 409 };
+  }
+  const upd: Record<string, unknown> = { zerada, atualizado_em: new Date().toISOString() };
+  if (zerada && etapa === "pagamento") upd.etapa = "assinatura_final";
+  const { data: ok, error } = await supabase.from("rescisoes").update(upd).eq("id", id).eq("etapa", etapa).select("id");
+  if (error) return { erro: error.message, status: 500 };
+  if (!ok?.length) return { erro: "A rescisão mudou de etapa. Recarregue a página.", status: 409 };
+  await registrarEvento(supabase, s, id, zerada ? "marcou a rescisão como zerada (sem valor a pagar)" : "desmarcou a rescisão como zerada");
+  return { ok: true };
+}
+
+/** Desfaz a marcação quando o TRCT muda ou aparece um comprovante. */
+export async function desfazerZerada(supabase: SupabaseClient, s: SessaoRescisao, id: string, motivo: string) {
+  const { data } = await supabase.from("rescisoes").update({ zerada: false }).eq("id", id).eq("zerada", true).select("id");
+  if (data?.length) await registrarEvento(supabase, s, id, `rescisão deixou de ser zerada: ${motivo}`);
+}
+
 export async function executarAcao(
   supabase: SupabaseClient,
   s: SessaoRescisao,
@@ -223,6 +265,8 @@ export async function executarAcao(
   acao: string,
   mensagem: string | null
 ): Promise<{ ok: true } | { erro: string; status: number }> {
+  if (acao === "marcar_zerada" || acao === "desmarcar_zerada")
+    return definirZerada(supabase, s, id, acao === "marcar_zerada");
   const t = TRANSICOES[acao];
   if (!t) return { erro: "Ação desconhecida.", status: 400 };
   if (s.papel === "obra" && t.papel !== "obra")
@@ -271,12 +315,17 @@ export async function executarAcao(
     }
   }
 
+  // Zerada: não há o que pagar, vai direto para a assinatura.
+  if (acao === "aprovar_conferencia" && resc.zerada) destino = "assinatura_final";
+
   const upd: Record<string, unknown> = { etapa: destino, atualizado_em: new Date().toISOString() };
   if (acao === "aprovar") {
     upd.responsavel_rh_id = s.userId;
     upd.responsavel_rh_nome = s.nome;
     upd.pendencia = null;
   }
+  // Vai ser recalculada: pode passar a ter valor.
+  if (acao === "devolver" || acao === "pedir_alteracao") upd.zerada = false;
   if (acao === "devolver") upd.pendencia = mensagem;
   if (acao === "reenviar") upd.pendencia = null;
   let texto = t.texto;
@@ -284,7 +333,8 @@ export async function executarAcao(
     const prazo = calcPrazoConferencia(resc.prazo_pagamento);
     upd.prazo_conferencia = prazo.toISOString();
     texto = `O RH anexou o TRCT. Confira os valores e aprove ou peça alteração até ${fmtDataHora(prazo.toISOString())}.`;
-    if (resc.prazo_pagamento)
+    if (resc.zerada) texto += " A rescisão ficou zerada: não há valor a pagar. Se discordar, peça alteração.";
+    else if (resc.prazo_pagamento)
       texto += ` O pagamento deve sair até ${fmtPagamento(resc.prazo_pagamento)}, por isso o prazo não pode passar disso.`;
   }
   if (acao === "confirmar_abandono") {

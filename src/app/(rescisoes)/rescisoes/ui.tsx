@@ -28,21 +28,23 @@ export function DocQuadrados({
   etapa,
   tem,
   semAso = false,
+  zerada = false,
 }: {
   tipo: string;
   etapa: Etapa;
   tem: Set<string>;
   semAso?: boolean;
+  zerada?: boolean;
 }) {
   return (
     <div className="flex gap-1">
       {DOCS_QUADRADOS.map((d) => {
-        const st = statusDoc(d, tipo, etapa, tem.has(d), semAso);
+        const st = statusDoc(d, tipo, etapa, tem.has(d), semAso, zerada);
         const nome = d === "aviso" ? nomeDocInicial(tipo) : DOC_LABEL[d];
         return (
           <span
             key={d}
-            title={`${nome}: ${d === "aso" && semAso && st === "na" ? "dispensado (menos de 3 meses de casa)" : TXT[st]}`}
+            title={`${nome}: ${d === "aso" && semAso && st === "na" ? "dispensado (menos de 3 meses de casa)" : d === "comprovante_pagamento" && st === "na" ? "rescisão zerada, sem valor a pagar" : TXT[st]}`}
             className={`inline-flex items-center justify-center h-6 min-w-[30px] px-1 rounded-md border text-[10.5px] font-semibold tracking-tight ${ESTILO[st]}`}
           >
             {DOC_REGRAS[d].sigla}

@@ -9,6 +9,7 @@ import {
   TIPOS,
   alertaPrazo,
   estaPago,
+  aguardaAssinaturaZerada,
   fmtData,
   fmtPagamento,
   pagamentoPrevisto,
@@ -37,12 +38,13 @@ export type LinhaPainel = Pick<
   | "criado_em"
   | "concluida_em"
   | "atualizado_em"
+  | "zerada"
 > & { docs: string[] };
 
 type Filtro = "obra" | "rh" | "tr" | "ass" | "alt" | "pg" | "risco" | null;
 
 function pago(r: LinhaPainel) {
-  return estaPago(r.etapa, r.docs.includes("comprovante_pagamento"));
+  return estaPago(r.etapa, r.docs.includes("comprovante_pagamento"), r.zerada);
 }
 
 function alerta(r: LinhaPainel) {
@@ -55,6 +57,7 @@ function dataPrazo(r: LinhaPainel): string | null {
   if (r.etapa === "concluida") return r.concluida_em?.slice(0, 10) ?? null;
   if (r.etapa === "cancelada") return null;
   if (r.etapa === "aguardando_abandono") return r.data_desligamento; // previsão: telegrama + 30
+  if (r.zerada && !aguardaAssinaturaZerada(r.etapa, true)) return null;
   if (pago(r)) return null; // já paga: vai para o fim da fila
   return r.prazo_pagamento ? pagamentoPrevisto(r.prazo_pagamento) : null;
 }
@@ -238,6 +241,9 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     {jaPago && (
                       <span className={`ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide ${pill.ok}`}>PAGO</span>
                     )}
+                    {r.zerada && r.etapa !== "cancelada" && (
+                      <span title="Sem valor a pagar" className={`ml-2 inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide ${pill.neutro}`}>ZERADA</span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     {quem ? (
@@ -249,7 +255,7 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <DocQuadrados tipo={r.tipo} etapa={r.etapa} tem={new Set(r.docs)} semAso={asoDispensado(r.func_admissao, r.data_desligamento)} />
+                    <DocQuadrados tipo={r.tipo} etapa={r.etapa} tem={new Set(r.docs)} semAso={asoDispensado(r.func_admissao, r.data_desligamento)} zerada={r.zerada} />
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span
@@ -263,12 +269,12 @@ export default function PainelClient({ linhas, concluidasSemana }: { linhas: Lin
                     >
                       {r.etapa === "concluida" ? `Concluída ${fmtData(r.concluida_em)}` : a.texto}
                     </span>
-                    {r.prazo_pagamento && !jaPago && !["concluida", "cancelada"].includes(r.etapa) && (
+                    {r.prazo_pagamento && !jaPago && (!r.zerada || aguardaAssinaturaZerada(r.etapa, true)) && !["concluida", "cancelada"].includes(r.etapa) && (
                       <div
                         className="text-[12px] text-slate-400 tabular-nums"
                         title={fmtPagamento(r.prazo_pagamento)}
                       >
-                        Pagar até {fmtPagamento(r.prazo_pagamento, false)}
+                        {r.zerada ? "Assinar" : "Pagar"} até {fmtPagamento(r.prazo_pagamento, false)}
                       </div>
                     )}
                   </td>

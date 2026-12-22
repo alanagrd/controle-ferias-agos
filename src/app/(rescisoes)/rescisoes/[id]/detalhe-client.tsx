@@ -13,6 +13,7 @@ import {
   HORAS_CAMPOS,
   alertaPrazo,
   estaPago,
+  podeZerar,
   docAplica,
   exigidosParaAvancar,
   podeExcluir,
@@ -92,7 +93,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const info = tipoInfo(r.tipo);
   const ativos = docs.filter((d) => d.ativo);
   const temDoc = (t: DocTipo) => ativos.some((d) => d.tipo === t);
-  const pago = estaPago(r.etapa, temDoc("comprovante_pagamento"));
+  const pago = estaPago(r.etapa, temDoc("comprovante_pagamento"), r.zerada);
   const prazo = alertaPrazo(r, temDoc("comprovante_pagamento"));
   const encerrada = r.etapa === "concluida" || r.etapa === "cancelada";
 
@@ -184,7 +185,8 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
   const semAso = asoDispensado(r.func_admissao, r.data_desligamento);
   const exigidos = exigidosParaAvancar(r.etapa, r.tipo, semAso);
   // Opcional nesta rescisão: não conta no "x de y" nem fica pendente.
-  const opcional = (t: DocTipo) => t === "aso" && semAso;
+  const opcional = (t: DocTipo) => (t === "aso" && semAso) || (t === "comprovante_pagamento" && r.zerada);
+  const zeravel = papel === "rh" && podeZerar(r.etapa) && !pago;
   const faltam = exigidos.filter((t) => !temDoc(t));
   const ultimoPedido = eventos.find((e) => e.acao === "pediu alteração");
   const versaoTrct = ativos.find((d) => d.tipo === "trct")?.versao ?? 0;
@@ -303,7 +305,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         break;
       case "conferencia_obra":
         titulo = "Confira a rescisão";
-        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}. O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}.`;
+        texto = `Abra o TRCT (versão ${versaoTrct}) e confira com os lançamentos informados. Prazo: ${fmtDataHora(r.prazo_conferencia)}.${r.zerada ? "" : ` O pagamento deve sair até ${fmtPagamento(r.prazo_pagamento)}.`}`;
         botoes = [botao("pedir_alteracao", "Pedir alteração", false), botao("aprovar_conferencia", "Aprovar rescisão")];
         break;
       case "pagamento":
@@ -317,7 +319,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         break;
       case "assinatura_final":
         titulo = "Colher assinatura nos documentos da rescisão";
-        texto = "Imprima o TRCT e os demais documentos, colha a assinatura do funcionário e anexe abaixo.";
+        texto = `Imprima o TRCT e os demais documentos, colha a assinatura do funcionário e anexe abaixo.${r.zerada ? ` A rescisão ficou zerada, mas a assinatura continua obrigatória, até ${fmtPagamento(r.prazo_pagamento, false)}.` : ""}`;
         botoes = [botao("enviar_assinados", "Enviar documentos assinados")];
         break;
       case "finalizacao_rh":
@@ -337,6 +339,27 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
         texto = eventos.find((e) => e.acao === "cancelou a rescisão")?.mensagem ?? "";
         break;
     }
+    if (zeravel && !r.zerada)
+      botoes.unshift(
+        <button
+          key="zerar"
+          disabled={!!ocupado || !temDoc("trct")}
+          title={temDoc("trct") ? "O TRCT deu zero: não haverá pagamento" : "Anexe o TRCT antes"}
+          onClick={() => {
+            if (
+              confirm(
+                r.etapa === "pagamento"
+                  ? "Confirma que esta rescisão não tem valor a pagar? Ela vai direto para a assinatura do funcionário, sem comprovante."
+                  : "Confirma que esta rescisão não tem valor a pagar? Depois da aprovação da obra ela pula o pagamento."
+              )
+            )
+              chamar("marcar_zerada");
+          }}
+          className={btnSecundario}
+        >
+          {ocupado === "marcar_zerada" ? "Salvando…" : "Rescisão zerada"}
+        </button>
+      );
     botoes = botoes.filter(Boolean);
 
     return (
@@ -348,6 +371,16 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
             </div>
             <h2 className="text-[16px] font-semibold text-slate-900 dark:text-slate-100">{titulo}</h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">{texto}</p>
+            {r.zerada && podeZerar(r.etapa) && (
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 mt-2">
+                <b>Rescisão zerada:</b> não há valor a pagar. Depois da aprovação da obra, segue direto para a assinatura.
+                {zeravel && (
+                  <button onClick={() => chamar("desmarcar_zerada")} disabled={!!ocupado} className="ml-2 underline underline-offset-2 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100">
+                    Desmarcar
+                  </button>
+                )}
+              </p>
+            )}
             {faltam.length > 0 && !encerrada && (
               <p className="text-[13px] text-[#8A4B0F] dark:text-[#f0b464] mt-2">
                 Falta anexar: {faltam.map((t) => (t === "aviso" ? nomeDocInicial(r.tipo) : DOC_LABEL[t])).join(", ")}.
@@ -360,7 +393,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
     );
   }
 
-  const steps = passos(r.tipo);
+  const steps = passos(r.tipo, r.zerada);
   const ordemAtual = r.etapa === "concluida" ? 99 : etapa.ordem;
 
   const historico = eventos;
@@ -381,6 +414,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
             <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.neutro}`}>Link externo</span>
           )}
           {pago && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold tracking-wide ${pill.ok}`}>PAGO</span>}
+          {r.zerada && r.etapa !== "cancelada" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold tracking-wide ${pill.neutro}`}>ZERADA</span>}
           {prazo.nivel === "risco" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.risco}`}>{prazo.texto}</span>}
           {r.etapa === "concluida" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.ok}`}>Concluída</span>}
           {r.etapa === "cancelada" && <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium ${pill.neutro}`}>Cancelada</span>}
@@ -434,7 +468,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                 const regra = t in DOC_REGRAS ? DOC_REGRAS[t as keyof typeof DOC_REGRAS] : null;
                 const pendente = !vigentes.length && regra && aplica && !opcional(t) && etapa.ordem >= regra.ordem && !encerrada;
                 const nome = t === "aviso" ? (info.docInicial ?? "Aviso") : DOC_LABEL[t];
-                const status = !aplica ? "na" : vigentes.length ? "ok" : t === "aso" && semAso ? "na" : pendente ? "pe" : "fut";
+                const status = !aplica ? "na" : vigentes.length ? "ok" : opcional(t) ? "na" : pendente ? "pe" : "fut";
                 return (
                   <li key={t} className="px-5 py-3.5 border-b last:border-0 border-slate-100 dark:border-slate-800">
                     <div className="flex items-start gap-3">
@@ -492,6 +526,9 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                         )}
                         {!vigentes.length && aplica && status === "fut" && t !== "anexo" && t !== "aso" && !opcional(t) && (
                           <div className="text-[12px] text-slate-400">Próxima etapa</div>
+                        )}
+                        {!vigentes.length && t === "comprovante_pagamento" && r.zerada && (
+                          <div className="text-[12px] text-slate-400">Não há comprovante: rescisão zerada, sem valor a pagar</div>
                         )}
                         {!vigentes.length && t === "aso" && semAso && (
                           <div className="text-[12px] text-slate-400">
@@ -574,7 +611,7 @@ export default function DetalheClient({ r, docs, eventos, papel, userId, acoes, 
                   "Data da dispensa",
                   r.etapa === "aguardando_abandono" ? `prevista para ${fmtData(r.data_desligamento)} (30 dias do telegrama)` : fmtData(r.data_desligamento),
                 ],
-                ["Pagamento previsto", r.etapa === "aguardando_abandono" ? "começa a contar quando o abandono for confirmado" : fmtPagamento(r.prazo_pagamento)],
+                [r.zerada ? "Assinar até" : "Pagamento previsto", r.etapa === "aguardando_abandono" ? "começa a contar quando o abandono for confirmado" : fmtPagamento(r.prazo_pagamento)],
                 ["Motivo", r.motivo ?? "—"],
                 ["Cliente", r.func_cliente ?? "—"],
                 ["Solicitado por", r.solicitante_nome ?? "—"],

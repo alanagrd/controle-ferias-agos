@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
-import { registrarEvento } from "@/lib/rescisoes/servidor";
+import { desfazerZerada, registrarEvento } from "@/lib/rescisoes/servidor";
+import { podeZerar } from "@/lib/rescisoes/regras";
 
 export const dynamic = "force-dynamic";
 
@@ -50,5 +51,9 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/rescisoe
     .limit(1);
   if (ant?.[0]) await supabase.from("rescisao_documentos").update({ ativo: true }).eq("id", ant[0].id);
   await registrarEvento(supabase, s, id, `removeu o arquivo ${d.nome_arquivo}`);
+  if (d.tipo === "trct") {
+    const { data: r } = await supabase.from("rescisoes").select("etapa").eq("id", id).maybeSingle();
+    if (r && podeZerar(r.etapa)) await desfazerZerada(supabase, s, id, "TRCT removido");
+  }
   return NextResponse.json({ ok: true });
 }

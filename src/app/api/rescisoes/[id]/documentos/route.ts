@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import * as mupdf from "mupdf";
 import { createClient } from "@/lib/supabase/server";
 import { getSessaoRescisao } from "@/lib/rescisoes/sessao";
-import { registrarEvento } from "@/lib/rescisoes/servidor";
+import { desfazerZerada, registrarEvento } from "@/lib/rescisoes/servidor";
 import { salvarPdfReduzido } from "@/lib/pdf/reduzir";
-import { DOC_LABEL, nomeDocInicial, type DocTipo } from "@/lib/rescisoes/regras";
+import { DOC_LABEL, nomeDocInicial, podeZerar, type DocTipo } from "@/lib/rescisoes/regras";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -114,5 +114,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/rescisoes/[
   const rotulo = tipo === "aviso" ? nomeDocInicial(r.tipo) : DOC_LABEL[tipo];
   const txt = versao > 1 ? `anexou ${rotulo} (versão ${versao})` : `anexou ${rotulo}`;
   await registrarEvento(supabase, s, id, txt);
+  if (tipo === "comprovante_pagamento") await desfazerZerada(supabase, s, id, "comprovante de pagamento anexado");
+  if (tipo === "trct" && podeZerar(r.etapa)) await desfazerZerada(supabase, s, id, "novo TRCT anexado");
   return NextResponse.json({ ok: true, tamanho });
 }

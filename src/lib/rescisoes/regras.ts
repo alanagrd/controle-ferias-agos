@@ -184,7 +184,7 @@ export function etapaInicial(tipo: string): Etapa {
 }
 
 /** Barra de etapas do detalhe. */
-export function passos(tipo: string) {
+export function passos(tipo: string, zerada = false) {
   return [
     { label: "Solicitação", ordem: 1 },
     ...(tipo === "abandono"
@@ -194,7 +194,7 @@ export function passos(tipo: string) {
         : []),
     { label: "Cálculo e TRCT", ordem: 3 },
     { label: "Conferência da obra", ordem: 4 },
-    { label: "Pagamento", ordem: 5 },
+    { label: zerada ? "Sem pagamento (zerada)" : "Pagamento", ordem: 5 },
     { label: "Assinatura final", ordem: 6 },
     { label: temSeguro(tipo) ? "ASO, FGTS e seguro" : tipo === "abandono" ? "FGTS" : "ASO e FGTS", ordem: 7 },
   ];
@@ -265,11 +265,13 @@ export function statusDoc(
   tipo: string,
   etapa: Etapa,
   temArquivo: boolean,
-  semAso = false
+  semAso = false,
+  zerada = false
 ): StatusDoc {
   if (!docAplica(doc, tipo)) return "na";
   if (temArquivo) return "ok";
   if (doc === "aso" && semAso) return "na";
+  if (doc === "comprovante_pagamento" && zerada) return "na";
   if (etapa === "concluida") return "ok";
   if (etapa === "cancelada") return "futuro";
   return ETAPAS[etapa].ordem >= DOC_REGRAS[doc].ordem ? "pendente" : "futuro";
@@ -490,6 +492,8 @@ export type RescisaoRow = {
   solicitante_email: string | null;
   origem: "portal" | "link";
   data_telegrama: string | null;
+  /** TRCT sem valor a pagar: não tem comprovante e pula o pagamento. */
+  zerada: boolean;
   responsavel_rh_nome: string | null;
   criado_em: string;
   atualizado_em: string;
@@ -521,14 +525,25 @@ export type EventoRow = {
 
 /** Paga assim que o comprovante de pagamento é anexado, mesmo antes de
  *  alguém avançar a etapa. */
-export function estaPago(etapa: Etapa, temComprovante: boolean): boolean {
+export function estaPago(etapa: Etapa, temComprovante: boolean, zerada = false): boolean {
   if (etapa === "cancelada") return false;
+  if (zerada) return temComprovante;
   return temComprovante || ["assinatura_final", "finalizacao_rh", "concluida"].includes(etapa);
+}
+
+/** Etapas em que o RH pode marcar (ou desmarcar) a rescisão como zerada. */
+export function podeZerar(etapa: Etapa): boolean {
+  return ["calculo_rh", "ajuste_rh", "conferencia_obra", "pagamento"].includes(etapa);
+}
+
+/** Zerada: o D+10 continua valendo para entregar os documentos assinados. */
+export function aguardaAssinaturaZerada(etapa: Etapa, zerada: boolean): boolean {
+  return zerada && (podeZerar(etapa) || etapa === "assinatura_final");
 }
 
 /** Situação de prazo para destacar no painel. */
 export function alertaPrazo(
-  r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia"> & { data_telegrama?: string | null },
+  r: Pick<RescisaoRow, "etapa" | "prazo_pagamento" | "prazo_conferencia"> & { data_telegrama?: string | null; zerada?: boolean },
   temComprovante = false
 ): {
   texto: string;
@@ -542,15 +557,16 @@ export function alertaPrazo(
   }
   if (r.etapa === "concluida") return { texto: "Concluída", nivel: "neutro" };
   if (r.etapa === "cancelada") return { texto: "Cancelada", nivel: "neutro" };
-  const pagou = estaPago(r.etapa, temComprovante);
+  const pagou = estaPago(r.etapa, temComprovante, r.zerada);
   if (r.etapa === "conferencia_obra" && r.prazo_conferencia) {
     const dias = diasAte(r.prazo_conferencia.slice(0, 10));
     const txt =
       dias < 0 ? "Conferência atrasada" : dias === 0 ? "Conferir hoje" : dias === 1 ? "Conferir até amanhã" : `Conferir até ${fmtData(r.prazo_conferencia)}`;
-    const pg = r.prazo_pagamento && !pagou ? diasAte(pagamentoPrevisto(r.prazo_pagamento)) : null;
+    const pg = r.prazo_pagamento && !pagou && !r.zerada ? diasAte(pagamentoPrevisto(r.prazo_pagamento)) : null;
     const extra = pg === null || pg > 1 ? "" : pg < 0 ? " · pagamento vencido" : pg === 0 ? " · pagamento vence hoje" : " · pagamento vence amanhã";
     return { texto: txt + extra, nivel: dias <= 1 || (pg !== null && pg <= 1) ? "risco" : "atencao" };
   }
+  if (r.zerada && !pagou) return { texto: "Sem valor a pagar", nivel: "ok" };
   if (r.prazo_pagamento && !pagou) {
     const dias = diasAte(pagamentoPrevisto(r.prazo_pagamento));
     if (dias < 0) return { texto: `Pagamento vencido há ${-dias} dia${dias === -1 ? "" : "s"}`, nivel: "risco" };
