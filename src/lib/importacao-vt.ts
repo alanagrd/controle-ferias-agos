@@ -190,7 +190,16 @@ export async function parseApontamentoXlsx(
   const campos = Object.keys(matchers) as CampoNumerico[];
 
   const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array" });
+  // cellFormula + sheetStubs: sem sheetStubs o SheetJS descarta a célula de
+  // fórmula quando ela não tem valor em cache (<f> sem <v>), e não daria pra ler
+  // a fórmula depois. Com sheetStubs ela vem como { t:"z", f:"...", v:0 } — o que
+  // preserva o acesso a `.f` sem alterar o resultado do sheet_to_json das demais
+  // células (verificado: 0 diferença no raw de uma planilha já calculada).
+  const wb = XLSX.read(buf, {
+    type: "array",
+    cellFormula: true,
+    sheetStubs: true,
+  });
   const { nomeAba, sheet } = escolheAba(wb, competenciaHint);
   const raw: unknown[][] = XLSX.utils.sheet_to_json(sheet, {
     header: 1,
@@ -256,6 +265,62 @@ export async function parseApontamentoXlsx(
     return Number.isFinite(n) ? n : null;
   };
 
+  // --- Leitura anti-fórmula ---------------------------------------------------
+  // A planilha calcula reembolso/desconto por fórmula na célula de VALOR. Em
+  // geral é "= V.Unitário × dias", mas há casos legítimos diferentes (ex.:
+  // reembolso fixo de R$20 por sábado, "=20*H8", para quem tem V.Unitário 400).
+  // Quando o arquivo é salvo sem o cache de cálculo (script/LibreOffice), o
+  // valor chega vazio. Antes assumíamos sempre qtd × unitário, o que errava o
+  // caso do R$20. Agora lemos a fórmula real da célula e avaliamos o produto;
+  // só caímos no qtd × unitário quando não há fórmula avaliável.
+  type CelulaXlsx = { v?: unknown; f?: unknown };
+  const refOrigem = sheet["!ref"]
+    ? XLSX.utils.decode_range(sheet["!ref"]).s
+    : { r: 0, c: 0 };
+  const valorDaCelula = (addr: string): number | null => {
+    const cell = sheet[addr] as unknown as CelulaXlsx | undefined;
+    if (!cell || cell.v == null) return null;
+    if (typeof cell.v === "number") return cell.v;
+    const n = Number(String(cell.v).replace(",", "."));
+    return Number.isFinite(n) ? n : null;
+  };
+  // Avalia apenas fórmulas que são um produto de células e/ou números
+  // (ex.: "=20*H8", "=E8*H8"). Qualquer outra forma devolve null.
+  const avaliaProduto = (formula: string): number | null => {
+    const expr = formula.replace(/^=/, "").trim();
+    if (!expr || /[+\-/()%^:,&<>="]/.test(expr)) return null;
+    let acc = 1;
+    for (const tokRaw of expr.split("*")) {
+      const tok = tokRaw.trim();
+      if (!tok) return null;
+      if (/^\$?[A-Za-z]{1,3}\$?\d+$/.test(tok)) {
+        const v = valorDaCelula(tok.replace(/\$/g, "").toUpperCase());
+        if (v == null) return null;
+        acc *= v;
+      } else {
+        const n = Number(tok.replace(",", "."));
+        if (!Number.isFinite(n)) return null;
+        acc *= n;
+      }
+    }
+    return Math.round(acc * 100) / 100;
+  };
+  // Valor recomposto a partir da fórmula da célula do campo, na linha `i` do raw.
+  const valorPorFormula = (
+    linhaRawIdx: number,
+    campo: CampoNumerico
+  ): number | null => {
+    const col = colMap[campo];
+    if (col == null) return null;
+    const addr = XLSX.utils.encode_cell({
+      r: refOrigem.r + linhaRawIdx,
+      c: refOrigem.c + col,
+    });
+    const cell = sheet[addr] as unknown as CelulaXlsx | undefined;
+    if (!cell || typeof cell.f !== "string") return null;
+    return avaliaProduto(cell.f);
+  };
+
   const linhas: LinhaApontamento[] = [];
   let recompostosReembolso = 0;
   let recompostosDesconto = 0;
@@ -278,21 +343,35 @@ export async function parseApontamentoXlsx(
       colMap.valorDesconto != null ? num(row[colMap.valorDesconto]) : 0;
 
     // Fallback anti-fórmula: as colunas de VALOR (Total M.A / Valor Desc VT)
-    // normalmente são fórmula (= unitário × qtd) na planilha. Quando o arquivo
-    // chega sem o cache de cálculo do Excel (ex.: gerado por script/LibreOffice),
-    // o leitor de xlsx devolve a célula vazia e o valor entraria como 0, apesar
-    // de qtd e unitário virem preenchidos (colunas literais). Nesse caso
-    // recompomos valor = qtd × unitário (a própria fórmula). Só age quando o
-    // valor veio zerado, então não altera planilhas que já trazem o valor pronto.
-    if (valorReembolsoLinha === 0 && diasReembolsoLinha > 0 && valorDiarioLinha) {
-      valorReembolsoLinha =
-        Math.round(diasReembolsoLinha * valorDiarioLinha * 100) / 100;
-      recompostosReembolso++;
+    // normalmente são fórmula na planilha. Quando o arquivo chega sem o cache de
+    // cálculo do Excel (ex.: gerado por script/LibreOffice), o leitor de xlsx
+    // devolve a célula vazia e o valor entraria como 0, apesar de qtd e unitário
+    // virem preenchidos. Nesse caso lemos a FÓRMULA real da célula e avaliamos o
+    // produto (`valorPorFormula`) — assim respeitamos casos legítimos como
+    // "=20*H" (reembolso fixo de R$20) em vez de assumir sempre V.Unitário × qtd.
+    // Só quando não há fórmula avaliável caímos no qtd × unitário. Só age quando
+    // o valor veio zerado, então não altera planilhas que já trazem o valor pronto.
+    if (valorReembolsoLinha === 0 && diasReembolsoLinha > 0) {
+      const porFormula = valorPorFormula(i, "valorReembolso");
+      if (porFormula != null) {
+        valorReembolsoLinha = porFormula;
+        recompostosReembolso++;
+      } else if (valorDiarioLinha) {
+        valorReembolsoLinha =
+          Math.round(diasReembolsoLinha * valorDiarioLinha * 100) / 100;
+        recompostosReembolso++;
+      }
     }
-    if (valorDescontoLinha === 0 && diasDescontoLinha > 0 && valorDiarioLinha) {
-      valorDescontoLinha =
-        Math.round(diasDescontoLinha * valorDiarioLinha * 100) / 100;
-      recompostosDesconto++;
+    if (valorDescontoLinha === 0 && diasDescontoLinha > 0) {
+      const porFormula = valorPorFormula(i, "valorDesconto");
+      if (porFormula != null) {
+        valorDescontoLinha = porFormula;
+        recompostosDesconto++;
+      } else if (valorDiarioLinha) {
+        valorDescontoLinha =
+          Math.round(diasDescontoLinha * valorDiarioLinha * 100) / 100;
+        recompostosDesconto++;
+      }
     }
 
     linhas.push({
@@ -331,8 +410,9 @@ export async function parseApontamentoXlsx(
     if (recompostosDesconto > 0) partes.push(`${recompostosDesconto} desconto(s)`);
     if (recompostosReembolso > 0) partes.push(`${recompostosReembolso} reembolso(s)`);
     avisos.push(
-      `Valor de ${partes.join(" e ")} de VT recomposto por qtd × unitário ` +
-        `(a planilha trouxe a coluna de valor vazia — provável fórmula sem cálculo salvo no arquivo).`
+      `Valor de ${partes.join(" e ")} de VT recomposto a partir da planilha ` +
+        `(coluna de valor vazia — fórmula sem cálculo salvo no arquivo; ` +
+        `usei a fórmula da célula, ou qtd × unitário quando não havia fórmula).`
     );
   }
 
